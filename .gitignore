@@ -14,3 +14,6 @@ stats.html
 .idea/
 coverage/
 *.tsbuildinfo
+
+# 本地内部需求提示词（不随公开仓库发布）
+沉浸式翻译插件开发提示词整理.md

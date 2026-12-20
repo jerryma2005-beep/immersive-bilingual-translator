@@ -6,7 +6,7 @@
 基于 **WXT + React 18 + TypeScript + Tailwind CSS** 构建，源代码以 [MIT License](./LICENSE) 开源发布。
 
 > 当前版本 **v0.4.1**。项目最初为个人自用，现已开源；功能与验证记录按阶段整理在 [`docs/`](./docs)。
-> 开发约束见 [`AGENTS.md`](./AGENTS.md)，完整阶段需求见 [`沉浸式翻译插件开发提示词整理.md`](./沉浸式翻译插件开发提示词整理.md)。
+> 开发约束见 [`AGENTS.md`](./AGENTS.md)；完整分阶段需求为项目内部文档，不随公开仓库发布。
 
 ## 安装（普通用户）
 

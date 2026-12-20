@@ -18,7 +18,6 @@
 .
 ├── AGENTS.md                         # 长期 AI 编码规则
 ├── README.md
-├── 沉浸式翻译插件开发提示词整理.md       # 原始分阶段需求
 ├── docs/
 │   └── ARCHITECTURE.md
 ├── scripts/
