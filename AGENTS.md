@@ -144,7 +144,7 @@ src/
    内容支持双语（原上译下/译上原下）/仅译文/仅原文，文件名 `标题_语言代码_双语|译文|原文.ext`；Popup 字幕卡片、
    Options「YouTube 字幕」分区与实时预览。验证：typecheck/build 通过；纯逻辑 12 组断言、Chrome 159 fixture
    65 项断言、Popup+Options 20 项断言、真实 YouTube 11 项冒烟断言，详见 `docs/VERIFICATION-stage-5.md`。
-6. **阶段 6（已完成，v0.4.0）**：图片与漫画翻译全链路——通用入口（Context Menu「翻译此图片」、>150×150 图片悬停「译」、
+6. **阶段 6（已完成，v0.4.1）**：图片与漫画翻译全链路——通用入口（Context Menu「翻译此图片」、>150×150 图片悬停「译」、
    悬浮球「翻译本页图片」）、漫画模式（Popup/悬浮球开关、大尺寸图片 IntersectionObserver 懒加载 + 预取下一张、
    MutationObserver/load 防抖重扫、Alt+I 原图/译图切换）；Background 图片取件（Referer、magic 校验、10 MB/20 秒上限、
    data URL 防 CORS/Canvas 污染）；管线 A OpenAI Vision 兼容（Vision 提示词/严格 JSON 数组解析/颜色与方向校验；
@@ -181,4 +181,4 @@ npm run dev         # WXT 开发模式，热重载并启动 Chrome
 | 阶段 3 | 已完成 | 正文提取/站点规则/IO 懒加载/MutationObserver/双语渲染/主题/Alt+A/Alt+W 强制整页/修饰键悬停单段/悬浮球拖动均已完成并验证 |
 | 阶段 4 | 已完成 | PDF.js 阅读器/左右对照（左原文、右原位译文页）+原位叠加/双向定位/纯译文单语原位 PDF 导出/模式 B 预留均已落地并验证 |
 | 阶段 5 | 已完成 | MAIN world 轨道/字幕拦截、ASR 断句与 DeepSeek 25 句字幕语境、时间轴回填、Shadow DOM 双语字幕层/拖动、控制栏「译」菜单、SRT/VTT/ASS/TXT 导出、Popup 下载卡片、Options 样式分区均已落地；验证见 `docs/VERIFICATION-stage-5.md`（v0.3.0） |
-| 阶段 6 | 已完成 | 图片/漫画翻译：Background 取图+Vision/本地 OCR 双管线+Tesseract offline offscreen、Canvas 擦除重排、悬停/右键/漫画懒加载/原图对比、Popup/Options/FloatingBall 入口全部落地；验证见 `docs/VERIFICATION-stage-6.md`（v0.4.0） |
+| 阶段 6 | 已完成 | 图片/漫画翻译：Background 取图+Vision/本地 OCR 双管线+Tesseract offline offscreen、Canvas 擦除重排、悬停/右键/漫画懒加载/原图对比、Popup/Options/FloatingBall 入口全部落地；验证见 `docs/VERIFICATION-stage-6.md`（v0.4.1） |

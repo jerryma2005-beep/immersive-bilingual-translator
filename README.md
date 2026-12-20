@@ -5,12 +5,12 @@
 本地优先（local-first）、无账号、无遥测的 Manifest V3 浏览器扩展：网页双语对照、PDF 双语阅读器、YouTube 双语字幕与图片/漫画翻译。
 基于 **WXT + React 18 + TypeScript + Tailwind CSS** 构建，源代码以 [MIT License](./LICENSE) 开源发布。
 
-> 当前版本 **v0.4.0**。项目最初为个人自用，现已开源；功能与验证记录按阶段整理在 [`docs/`](./docs)。
+> 当前版本 **v0.4.1**。项目最初为个人自用，现已开源；功能与验证记录按阶段整理在 [`docs/`](./docs)。
 > 开发约束见 [`AGENTS.md`](./AGENTS.md)，完整阶段需求见 [`沉浸式翻译插件开发提示词整理.md`](./沉浸式翻译插件开发提示词整理.md)。
 
 ## 安装（普通用户）
 
-1. 前往 [GitHub Releases](../../releases/latest) 下载最新 `immersive-bilingual-translator-0.4.0-chrome.zip` 并解压
+1. 前往 [GitHub Releases](../../releases/latest) 下载最新 `immersive-bilingual-translator-0.4.1-chrome.zip` 并解压
    （解压后的目录根层应直接包含 `manifest.json`、`background.js` 与 `assets/`）。
 2. 打开 Chrome / Edge：Chrome 进入 `chrome://extensions` 并打开右上角「开发者模式」；Edge 进入 `edge://extensions`
    并打开左侧「开发人员模式」。
@@ -20,7 +20,7 @@
 
 > 本插件目前不以 Chrome Web Store 上架包形式分发，需要以未打包扩展方式手动加载。macOS / Windows / Linux 的 Chrome 与 Edge 均可使用。
 
-## 当前进度：所有阶段（1–6）已完成（v0.4.0）
+## 当前进度：所有阶段（1–6）已完成（v0.4.1）
 
 已经具备：
 

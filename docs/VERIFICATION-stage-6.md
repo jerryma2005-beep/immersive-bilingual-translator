@@ -199,3 +199,16 @@
 - 信息图翻译覆盖层（白底横幅/深色面板/橙色面板、原图透视+关闭按钮）：[`screenshots/image-infographic-translated.png`](./screenshots/image-infographic-translated.png)
 - 漫画模式自动翻译（部分可见第 1 页 + 预取下一页，竖排 CJK/深色气泡）：[`screenshots/image-manga-translated.png`](./screenshots/image-manga-translated.png)
 - Options「图片与漫画」分区：[`screenshots/options-image.png`](./screenshots/options-image.png)
+
+## v0.4.1 修复验证（2026-12-20）
+
+用户反馈打开图片/漫画翻译后，Chrome 扩展错误页出现：
+`Canvas2D: Multiple readback operations using getImageData are faster with the willReadFrequently attribute set to true.`
+
+- **定位**：`src/core/image/renderer.ts` 的 `drawTranslatedImage` 在可见覆盖层 Canvas 上用默认 2D 上下文创建
+  绘图上下文，随后每个文字块都调用 `getImageData` 采样背景色，触发 Chrome 的 Canvas2D 回读性能警告
+  （不是功能性异常，`chrome://extensions` 的「错误」页会把 warning 一并列出）。
+- **修复**：创建该上下文时显式传入 `getContext('2d', { willReadFrequently: true })`；绘制逻辑与结果不变。
+- **回归**：`npm run typecheck`、`npm run build` 通过；阶段 6 主流程测试新增 CDP `Log.entryAdded` 监听，
+  断言未再捕获 `Canvas2D / willReadFrequently / getImageData` 警告，主流程 42 项通过；
+  OCR + Options/Popup/FloatingBall 24 项、纯逻辑 11 组全部通过。

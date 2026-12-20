@@ -1,4 +1,4 @@
-# 目录设计与架构说明（阶段 1–6，v0.4.0）
+# 目录设计与架构说明（阶段 1–6，v0.4.1）
 
 ## 1. 目标与边界
 
@@ -338,7 +338,7 @@ snapshot 只含视频标题、轨道摘要、字幕时间轴与翻译进度，�
   Popup `YoutubeDownloadCard`；Options `YoutubeSection` + `SubtitlePreview`。验证见 `docs/VERIFICATION-stage-5.md`。
   已知边界：真实 YouTube 在无头/无 PO Token 环境可能返回 200 空 timedtext（插件给出可读错误并恢复原生 CC）；
   同时存在人工与自动字幕的语言在页面 `setOption` 路径下通常由 YouTube 自行选择人工字幕，Background 直取路径可精确取轨道。
-- **阶段 6（已完成，v0.4.0）**：`entrypoints/offscreen/{index.html,main.ts}`；`entrypoints/background.ts` 注册图片右键菜单；
+- **阶段 6（已完成，v0.4.1）**：`entrypoints/offscreen/{index.html,main.ts}`；`entrypoints/background.ts` 注册图片右键菜单；
   `src/core/image/{geometry,vision,ocr-blocks,text-layout,renderer,overlay-layer,overlay-frame,overlay-hover,overlay-styles,manga-scanner,dom-targets,content-source,controller}.ts`；
   `src/background/{image-source,image-vision,image-local-ocr,image-service,image-menu,offscreen-ocr}.ts`；`src/types/image.ts`；
   `src/utils/messaging.ts`（offscreen 通道）；`public/tesseract/*`；Popup `MangaModeCard`；Options `ImageSection` + `ImagePipelineFields`；

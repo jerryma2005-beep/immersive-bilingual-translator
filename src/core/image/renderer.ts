@@ -153,7 +153,8 @@ export function drawTranslatedImage(
   const height = Math.max(1, Math.round(naturalHeight * scale));
   canvas.width = width;
   canvas.height = height;
-  const ctx = canvas.getContext('2d');
+  // 后续会按文字块多次 getImageData 采样背景色；声明 willReadFrequently 避免 Chrome 的 Canvas2D 回读警告。
+  const ctx = canvas.getContext('2d', { willReadFrequently: true });
   if (!ctx) throw new Error('无法获取 Canvas 2D 上下文');
   ctx.drawImage(image, 0, 0, width, height);
   const aspect = naturalHeight / naturalWidth;
