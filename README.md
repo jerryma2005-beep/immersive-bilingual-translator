@@ -236,6 +236,13 @@ scripts/              # 图标生成脚本等开发辅助
 - 包管理器缓存目录权限异常时，可给 npm 指定一个可写的缓存目录，例如
   `npm install --cache /tmp/it-npm-cache`（只影响本机安装，不影响仓库）。
 
+## 建设者 / 致谢
+
+- **项目发起与维护**：[jerryma2005-beep](https://github.com/jerryma2005-beep)
+- **AI 协作开发**：[DeepSeek](https://www.deepseek.com/) —— 本项目在 DeepSeek Harness 协助下完成需求梳理、编码、测试、发布与文档撰写。
+
+> 说明：GitHub 仓库的 Contributors（贡献者）列表由提交记录自动统计，只有实际用 GitHub 账号提交过的账号会出现；DeepSeek 作为 AI 协作工具在此署名致谢，而不是一个 GitHub 贡献者账号。
+
 ## 许可证与致谢
 
 - 本项目源代码以 [MIT License](./LICENSE) 发布。
