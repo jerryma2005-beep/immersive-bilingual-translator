@@ -1,0 +1,28 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:host {
+  color-scheme: light;
+  /* WXT 会在同一 Shadow Root 里先写入 `:host { all: initial !important; }`。
+     宿主节点自身无法被 Shadow DOM 隔离，必须在 Shadow 内用后续的 important 规则覆盖。 */
+  display: block !important;
+  position: fixed !important;
+  top: 0 !important;
+  left: 0 !important;
+  width: 0 !important;
+  height: 0 !important;
+  overflow: visible !important;
+  z-index: 2147483647 !important;
+  pointer-events: none !important;
+}
+
+/* 所有页面内 UI 都位于 Shadow Root 中；这里只影响本插件的悬浮层，不会命中宿主节点。 */
+.my-immersive-font {
+  font-family: theme('fontFamily.sans');
+  -webkit-font-smoothing: antialiased;
+}
+
+button {
+  -webkit-tap-highlight-color: transparent;
+}

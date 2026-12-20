@@ -1,0 +1,54 @@
+{
+  "name": "immersive-bilingual-translator",
+  "version": "0.4.0",
+  "private": true,
+  "license": "MIT",
+  "type": "module",
+  "description": "本地优先、无账号、无遥测的沉浸式双语翻译浏览器插件：网页、PDF、YouTube 字幕与图片/漫画翻译（WXT + React 18 + TypeScript + Tailwind CSS）",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "dev": "wxt",
+    "dev:server": "WXT_DISABLE_BROWSER=true wxt",
+    "build": "wxt build",
+    "zip": "wxt zip",
+    "typecheck": "tsc --noEmit",
+    "postinstall": "wxt prepare"
+  },
+  "dependencies": {
+    "@pdf-lib/fontkit": "^1.1.1",
+    "@tesseract.js-data/eng": "^1.0.0",
+    "@tesseract.js-data/jpn": "^1.0.0",
+    "@tesseract.js-data/kor": "^1.0.0",
+    "dexie": "^4.4.7",
+    "lucide-react": "^1.94.0",
+    "pdf-lib": "^1.17.1",
+    "pdfjs-dist": "^6.5.438",
+    "react": "18.3.1",
+    "react-dom": "18.3.1",
+    "tesseract.js": "^7.0.0",
+    "zustand": "^5.1.0"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.12",
+    "@types/react": "^18.3.33",
+    "@types/react-dom": "^18.3.7",
+    "@wxt-dev/module-react": "^1.2.2",
+    "autoprefixer": "^10.4.21",
+    "postcss": "^8.5.6",
+    "tailwindcss": "^3.4.17",
+    "typescript": "~5.9.3",
+    "vite": "^8.4.4",
+    "web-ext": "^10.10.0",
+    "wxt": "^0.21.5"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/jerryma2005-beep/immersive-bilingual-translator.git"
+  },
+  "homepage": "https://github.com/jerryma2005-beep/immersive-bilingual-translator#readme",
+  "bugs": {
+    "url": "https://github.com/jerryma2005-beep/immersive-bilingual-translator/issues"
+  }
+}

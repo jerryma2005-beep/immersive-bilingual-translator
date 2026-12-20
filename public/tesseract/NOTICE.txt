@@ -1,0 +1,4 @@
+Bundled local OCR assets (offline, no CDN):
+- worker.min.js from tesseract.js 7.0.0 (Apache-2.0) — see LICENSE-tesseract.js.txt
+- tesseract-core-*-lstm.wasm.js from tesseract.js-core 7.x (Apache-2.0) — see LICENSE-tesseract.js-core.txt
+- eng/jpn/kor.traineddata.gz from @tesseract.js-data/* 1.0.0 (MIT), "4.0.0_best_int" models
