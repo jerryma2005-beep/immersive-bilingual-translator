@@ -165,6 +165,11 @@ export function normalizeSettings(settings: Settings): Settings {
     70,
     DEFAULT_SETTINGS.youtube.offsetPercent,
   );
+  // v0.4.4 起 YouTube 双语字幕默认关闭，交由用户在 Options / Popup / 播放器「译」菜单显式开启。
+  // 旧版本默认值为 true（无法区分用户是否主动开启），升级时统一关闭以确保不会自动发起字幕翻译。
+  if (previousVersion < 4) {
+    next.youtube.bilingualSubtitles = false;
+  }
   if (next.pdf.layoutMode !== 'local' && next.pdf.layoutMode !== 'service') {
     next.pdf.layoutMode = DEFAULT_SETTINGS.pdf.layoutMode;
   }

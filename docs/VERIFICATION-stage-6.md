@@ -246,3 +246,13 @@
   `http.ts` 对其他非 JSON HTML 错误页只保留标题摘要（如 `Sorry...`），不泄漏大段 HTML；429 仍按现有 3 次指数退避重试。
   纯逻辑测试用 mock fetch 验证了 429/HTML 错误的消息摘要化（13 组全部通过）。
 - 回归：typecheck/build 通过；阶段 6 主流程 42 项、OCR+Options/Popup/FloatingBall 24 项、纯逻辑 13 组通过。
+
+## v0.4.4 YouTube 双语字幕默认关闭（2026-12-23）
+
+- 用户要求把「是否执行 YouTube 双语翻译」交给用户选择：`DEFAULT_SETTINGS.youtube.bilingualSubtitles` 默认由 `true` 改为 `false`；
+  `Settings.version=4`，`normalizeSettings` 对 `version < 4` 的配置一次性将 `bilingualSubtitles=false`（旧默认无法区分主动开启，
+  升级后由用户重新选择）。用户可在 Options →「YouTube 字幕」、Popup 的字幕卡片或播放器右下角「译」菜单显式开启；
+  关闭状态不读取/翻译字幕、不显示双语字幕层。`Settings.version=4` 下用户开启后会持久保存。
+- 文字/设置相关纯逻辑断言已覆盖默认 false、v3→v4 迁移和 v4 显式 true 保留；Chrome YouTube fixture 实测默认不产生翻译请求，
+  显式开启后恢复正常翻译链路（见 `docs/VERIFICATION-stage-5.md` 回归测试与新增 probe）。
+- 该版本还包含 v0.4.3 的旧黑名单→白名单统一迁移与 Google 429 可读错误提示。

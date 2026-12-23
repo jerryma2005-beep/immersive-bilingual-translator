@@ -21,7 +21,7 @@ export const DEFAULT_SYSTEM_PROMPT = [
 
 /** chrome.storage.local 中尚未写入配置时的基线值。 */
 export const DEFAULT_SETTINGS: Settings = {
-  version: 3,
+  version: 4,
   displayMode: 'bilingual',
   translation: {
     engine: 'google',
@@ -68,7 +68,7 @@ export const DEFAULT_SETTINGS: Settings = {
     localServiceUrl: 'http://127.0.0.1:7860',
   },
   youtube: {
-    bilingualSubtitles: true,
+    bilingualSubtitles: false,
     subtitleOrder: 'original-first',
     fontSize: 20,
     originalColor: '#ffffff',

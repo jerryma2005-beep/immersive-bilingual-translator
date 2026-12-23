@@ -85,8 +85,11 @@
   构建时 PostCSS 将生成 CSS 中的 `rem` 统一换算为 px（1rem=16px），内联样式/JS 尺寸也使用 px。
 - 网页自动翻译默认关闭（v0.4.3 起）：`siteRules` 默认 `{ mode: 'whitelist', list: [] }`；首次访问不请求翻译，
   用户在悬浮球面板 / Popup 打开当前网站双语开关后写入白名单再启用。Options → 网站规则仍可切换黑名单/白名单。
-  `normalizeSettings` 负责一次性迁移（Settings.version=3）：所有 `version < 3` 且为 `blacklist` 的旧配置
+  `normalizeSettings` 负责一次性迁移（Settings.version=4）：所有 `version < 3` 且为 `blacklist` 的旧配置
   （含自定义排除项）统一改为 `whitelist + []`；旧排除项不能当作允许项。已经是白名单的配置保持原样。
+- YouTube 双语字幕默认关闭（v0.4.4 起）：`youtube.bilingualSubtitles` 默认 `false`；只有用户在 Options →「YouTube 字幕」、
+  Popup 字幕卡片或播放器「译」菜单显式开启后才读取字幕/翻译并显示字幕层。`normalizeSettings` 对 `version < 4`
+  的配置一次性把 `bilingualSubtitles` 设为 `false`（旧版本默认 true，无法区分主动开启，因此升级后由用户重新选择）。
 
 ### 3.6 代码组织
 
@@ -151,9 +154,9 @@ src/
    字号、原/译颜色、半透明背景、拖拽垂直位置）；`.ytp-right-controls` 原生风格「译」按钮与菜单（开关、轨道切换、
    重试、下载，菜单打开时阻止 `ytp-autohide`）；导出 `.srt`/`.vtt`/`.ass`（双语不同颜色）/`.txt`（可带时间戳），
    内容支持双语（原上译下/译上原下）/仅译文/仅原文，文件名 `标题_语言代码_双语|译文|原文.ext`；Popup 字幕卡片、
-   Options「YouTube 字幕」分区与实时预览。验证：typecheck/build 通过；纯逻辑 12 组断言、Chrome 159 fixture
+   Options「YouTube 字幕」分区与实时预览（v0.4.4 起双语字幕默认关闭，需用户在 Options/Popup/播放器「译」菜单显式开启）。验证：typecheck/build 通过；纯逻辑 12 组断言、Chrome 159 fixture
    65 项断言、Popup+Options 20 项断言、真实 YouTube 11 项冒烟断言，详见 `docs/VERIFICATION-stage-5.md`。
-6. **阶段 6（已完成，v0.4.3）**：图片与漫画翻译全链路——通用入口（Context Menu「翻译此图片」、>150×150 图片悬停「译」、
+6. **阶段 6（已完成，v0.4.4）**：图片与漫画翻译全链路——通用入口（Context Menu「翻译此图片」、>150×150 图片悬停「译」、
    悬浮球「翻译本页图片」）、漫画模式（Popup/悬浮球开关、大尺寸图片 IntersectionObserver 懒加载 + 预取下一张、
    MutationObserver/load 防抖重扫、Alt+I 原图/译图切换）；Background 图片取件（Referer、magic 校验、10 MB/20 秒上限、
    data URL 防 CORS/Canvas 污染）；管线 A OpenAI Vision 兼容（Vision 提示词/严格 JSON 数组解析/颜色与方向校验；
@@ -190,4 +193,4 @@ npm run dev         # WXT 开发模式，热重载并启动 Chrome
 | 阶段 3 | 已完成 | 正文提取/站点规则/IO 懒加载/MutationObserver/双语渲染/主题/Alt+A/Alt+W 强制整页/修饰键悬停单段/悬浮球拖动均已完成并验证 |
 | 阶段 4 | 已完成 | PDF.js 阅读器/左右对照（左原文、右原位译文页）+原位叠加/双向定位/纯译文单语原位 PDF 导出/模式 B 预留均已落地并验证 |
 | 阶段 5 | 已完成 | MAIN world 轨道/字幕拦截、ASR 断句与 DeepSeek 25 句字幕语境、时间轴回填、Shadow DOM 双语字幕层/拖动、控制栏「译」菜单、SRT/VTT/ASS/TXT 导出、Popup 下载卡片、Options 样式分区均已落地；验证见 `docs/VERIFICATION-stage-5.md`（v0.3.0） |
-| 阶段 6 | 已完成 | 图片/漫画翻译：Background 取图+Vision/本地 OCR 双管线+Tesseract offline offscreen、Canvas 擦除重排、悬停/右键/漫画懒加载/原图对比、Popup/Options/FloatingBall 入口全部落地；验证见 `docs/VERIFICATION-stage-6.md`（v0.4.3） |
+| 阶段 6 | 已完成 | 图片/漫画翻译：Background 取图+Vision/本地 OCR 双管线+Tesseract offline offscreen、Canvas 擦除重排、悬停/右键/漫画懒加载/原图对比、Popup/Options/FloatingBall 入口全部落地；验证见 `docs/VERIFICATION-stage-6.md`（v0.4.4） |

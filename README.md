@@ -5,12 +5,12 @@
 本地优先（local-first）、无账号、无遥测的 Manifest V3 浏览器扩展：网页双语对照、PDF 双语阅读器、YouTube 双语字幕与图片/漫画翻译。
 基于 **WXT + React 18 + TypeScript + Tailwind CSS** 构建，源代码以 [MIT License](./LICENSE) 开源发布。
 
-> 当前版本 **v0.4.3**。项目最初为个人自用，现已开源；功能与验证记录按阶段整理在 [`docs/`](./docs)。
+> 当前版本 **v0.4.4**。项目最初为个人自用，现已开源；功能与验证记录按阶段整理在 [`docs/`](./docs)。
 > 开发约束见 [`AGENTS.md`](./AGENTS.md)；完整分阶段需求为项目内部文档，不随公开仓库发布。
 
 ## 安装（普通用户）
 
-1. 前往 [GitHub Releases](../../releases/latest) 下载最新 `immersive-bilingual-translator-0.4.3-chrome.zip` 并解压
+1. 前往 [GitHub Releases](../../releases/latest) 下载最新 `immersive-bilingual-translator-0.4.4-chrome.zip` 并解压
    （解压后的目录根层应直接包含 `manifest.json`、`background.js` 与 `assets/`）。
 2. 打开 Chrome / Edge：Chrome 进入 `chrome://extensions` 并打开右上角「开发者模式」；Edge 进入 `edge://extensions`
    并打开左侧「开发人员模式」。
@@ -20,7 +20,7 @@
 
 > 本插件目前不以 Chrome Web Store 上架包形式分发，需要以未打包扩展方式手动加载。macOS / Windows / Linux 的 Chrome 与 Edge 均可使用。
 
-## 当前进度：所有阶段（1–6）已完成（v0.4.3）
+## 当前进度：所有阶段（1–6）已完成（v0.4.4）
 
 已经具备：
 
@@ -115,15 +115,18 @@ GB2312/拉丁/符号子集），许可见 `public/fonts/OFL-NotoSansSC.txt`。PD
 
 ## YouTube 字幕使用说明
 
-1. 在 Options →「YouTube 字幕」中设置开关、主副字幕顺序、字号、原文/译文颜色、背景遮罩透明度与垂直位置
+1. **YouTube 双语字幕默认关闭（v0.4.4 起）**：是否需要翻译 YouTube 字幕由你自行选择。在 Options →「YouTube 字幕」、
+   Popup 的「YouTube 字幕」卡片，或播放器右下角「译」菜单中打开开关后，插件才会加载字幕并请求翻译；
+   关闭时不会发起字幕翻译请求。旧版本升级时 `bilingualSubtitles` 会一次性重置为关闭，之后你的选择会正常保存。
+2. 在 Options →「YouTube 字幕」中设置主副字幕顺序、字号、原文/译文颜色、背景遮罩透明度与垂直位置
    （也可以在播放器中直接拖动字幕层，松手后自动保存位置）。
-2. 打开 `youtube.com/watch*`、`youtube.com/shorts*`（以及 `live`）页面。插件会读取当前视频的全部字幕轨道，
+3. 打开已开启字幕翻译的 `youtube.com/watch*`、`youtube.com/shorts*`（以及 `live`）页面。插件会读取当前视频的全部字幕轨道，
    默认优先非目标语言的人工字幕，其次自动生成字幕；可在播放器「译」按钮菜单中切换轨道。
-3. 自动字幕（ASR）会按时间间隙与标点合并为完整语义句后送三引擎批量翻译（DeepSeek 专属字幕语境，每批 25 句），
+4. 自动字幕（ASR）会按时间间隙与标点合并为完整语义句后送三引擎批量翻译（DeepSeek 专属字幕语境，每批 25 句），
    再按字符比例把译文映射回原始碎片时间轴；翻译与切换视频均支持取消，旧视频结果不会残留。
-4. 点击播放器右下角「译」按钮：快捷开关双语字幕、切换人工/自动轨道、选择导出格式与内容并「下载字幕」。
+5. 点击播放器右下角「译」按钮：快捷开关双语字幕、切换人工/自动轨道、选择导出格式与内容并「下载字幕」。
    Popup 中在 YouTube 页面也会显示「YouTube 字幕」卡片，可开关双语字幕、查看进度并下载字幕。
-5. 导出格式：`.srt`、`.vtt`、`.ass`（双语两行不同颜色样式）、`.txt`（可勾选带 `[HH:MM:SS]` 时间戳）；
+6. 导出格式：`.srt`、`.vtt`、`.ass`（双语两行不同颜色样式）、`.txt`（可勾选带 `[HH:MM:SS]` 时间戳）；
    导出内容：双语（原上译下 / 译上原下）、仅译文、仅原文；文件名自动格式化为
    `[视频标题]_[语言代码]_[双语/译文/原文].[ext]` 并过滤非法字符。双语与仅译文使用目标语言代码，仅原文使用轨道语言代码。
 6. 若某个环境下的 YouTube timedtext 返回空内容（如无 PO Token 的自动化环境），插件会给出可读错误并自动

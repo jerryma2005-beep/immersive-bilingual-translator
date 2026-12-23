@@ -1,4 +1,4 @@
-# 目录设计与架构说明（阶段 1–6，v0.4.3）
+# 目录设计与架构说明（阶段 1–6，v0.4.4）
 
 ## 1. 目标与边界
 
@@ -141,12 +141,13 @@ Popup / Options UI
 - `shortcuts`: toggleBilingual、toggleImageTranslation（默认 Alt+I）、translateFullPage、hoverTranslate。
 - `siteRules`: mode（blacklist/whitelist，默认 **whitelist**）、list（精确 host 或 `*.子域名`，默认空）。
   首次访问任何网站默认不自动翻译；悬浮球面板或 Popup 的当前网站开关会把 host 写入白名单后启用。
-  `Settings.version=3`：`normalizeSettings` 将所有 `version < 3` 的旧 `blacklist` 配置（包括带自定义排除项的黑名单）
+  `Settings.version=4`：`normalizeSettings` 将所有 `version < 3` 的旧 `blacklist` 配置（包括带自定义排除项的黑名单）
   统一迁移为 `whitelist + []`（旧排除项是"不允许"语义，不能当作白名单允许项）；已经是白名单的配置保持不变。
+  对 `version < 4` 的配置一次性将 `youtube.bilingualSubtitles` 设为 `false`（v0.4.4 起默认关闭 YouTube 双语字幕）。
 - `pdf`: layoutMode（local/service）、localServiceUrl（默认 `http://127.0.0.1:7860`）。
   `normalizeSettings` 校验模式与 http/https 服务地址；Options 已有独立 PDF 分区。下载文件固定为纯译文单语原位排版，
   不再提供包含原始页面的双页导出选项。
-  `youtube`: bilingualSubtitles、subtitleOrder（original-first/translation-first）、fontSize（12–48）、
+  `youtube`: bilingualSubtitles（默认 **false**，用户显式开启后才翻译）、subtitleOrder（original-first/translation-first）、fontSize（12–48）、
   originalColor / translationColor（#RRGGBB）、backgroundOpacity（0–1）、offsetPercent（距播放器底部 2–70%）。
   Options「YouTube 字幕」分区提供实时预览；播放器拖拽字幕层会经公开配置通道写回 offsetPercent。
   `image`: pipeline（vision/local-ocr）、mangaMode、forceHorizontal、ocrBackend（tesseract/local）、ocrLanguages（eng/jpn/kor 子集）、
@@ -343,7 +344,7 @@ snapshot 只含视频标题、轨道摘要、字幕时间轴与翻译进度，�
   Popup `YoutubeDownloadCard`；Options `YoutubeSection` + `SubtitlePreview`。验证见 `docs/VERIFICATION-stage-5.md`。
   已知边界：真实 YouTube 在无头/无 PO Token 环境可能返回 200 空 timedtext（插件给出可读错误并恢复原生 CC）；
   同时存在人工与自动字幕的语言在页面 `setOption` 路径下通常由 YouTube 自行选择人工字幕，Background 直取路径可精确取轨道。
-- **阶段 6（已完成，v0.4.3）**：`entrypoints/offscreen/{index.html,main.ts}`；`entrypoints/background.ts` 注册图片右键菜单；
+- **阶段 6（已完成，v0.4.4）**：`entrypoints/offscreen/{index.html,main.ts}`；`entrypoints/background.ts` 注册图片右键菜单；
   `src/core/image/{geometry,vision,ocr-blocks,text-layout,renderer,overlay-layer,overlay-frame,overlay-hover,overlay-styles,manga-scanner,dom-targets,content-source,controller}.ts`；
   `src/background/{image-source,image-vision,image-local-ocr,image-service,image-menu,offscreen-ocr}.ts`；`src/types/image.ts`；
   `src/utils/messaging.ts`（offscreen 通道）；`public/tesseract/*`；Popup `MangaModeCard`；Options `ImageSection` + `ImagePipelineFields`；
