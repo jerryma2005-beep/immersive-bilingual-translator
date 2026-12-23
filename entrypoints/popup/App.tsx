@@ -11,14 +11,13 @@ import { BrandMark } from '@/src/components/BrandMark';
 import { Button } from '@/src/components/ui/Button';
 import { isYouTubeHost } from '@/src/core/youtube/url';
 import { getErrorMessage } from '@/src/utils/errors';
-import { isHostAllowed, setHostEnabled } from '@/src/utils/site';
 import {
   subscribePublicSettings,
   usePublicSettingsStore,
 } from '@/src/store/public-settings';
 import { DisplayModePicker } from './components/DisplayModePicker';
 import { EngineSelector } from './components/EngineSelector';
-import { SiteToggleCard } from './components/SiteToggleCard';
+import { ManualTranslationNotice } from './components/ManualTranslationNotice';
 import { YoutubeDownloadCard } from './components/YoutubeDownloadCard';
 import { MangaModeCard } from './components/MangaModeCard';
 import { useActiveTab } from './hooks/useActiveTab';
@@ -97,13 +96,6 @@ export function App() {
   }
 
   const busy = status === 'saving';
-  const siteEnabled = tab.hostname ? isHostAllowed(settings.siteRules, tab.hostname) : false;
-
-  const toggleSite = (enabled: boolean) => {
-    if (!tab.hostname) return;
-    void update({ siteRules: setHostEnabled(settings.siteRules, tab.hostname, enabled) });
-  };
-
   const openPdfViewer = () => {
     const baseUrl = browser.runtime.getURL('/pdf-viewer.html');
     const url = tab.supported && tab.url
@@ -116,14 +108,7 @@ export function App() {
     <div className="w-[380px] bg-[#f4f4ef] font-sans text-slate-900">
       <PopupHeader />
       <main className="space-y-3 px-4 pb-3 pt-3.5">
-        <SiteToggleCard
-          hostname={tab.hostname}
-          supported={tab.supported}
-          loadingTab={tab.loading}
-          checked={siteEnabled}
-          busy={busy}
-          onCheckedChange={toggleSite}
-        />
+        <ManualTranslationNotice shortcut={settings.shortcuts.toggleBilingual} />
 
         <section className="rounded-2xl border border-slate-200/80 bg-white p-3.5 shadow-card">
           <div className="mb-2.5 flex items-center justify-between">

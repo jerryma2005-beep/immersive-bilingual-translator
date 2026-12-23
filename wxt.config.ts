@@ -14,7 +14,7 @@ export default defineConfig({
     short_name: '沉浸式翻译',
     description:
       '个人自用的沉浸式双语翻译插件：Google / Microsoft / DeepSeek 三引擎，网页、PDF、字幕与图片翻译。',
-    version: '0.4.4',
+    version: '0.5.0',
     permissions: ['storage', 'activeTab', 'contextMenus', 'offscreen'],
     host_permissions: ['<all_urls>'],
     // PDF.js 在像素级/色彩处理（JPEG2000、JBIG2、QCMS 等）中会编译内置 wasm。

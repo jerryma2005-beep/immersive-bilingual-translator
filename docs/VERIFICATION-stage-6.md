@@ -256,3 +256,20 @@
 - 文字/设置相关纯逻辑断言已覆盖默认 false、v3→v4 迁移和 v4 显式 true 保留；Chrome YouTube fixture 实测默认不产生翻译请求，
   显式开启后恢复正常翻译链路（见 `docs/VERIFICATION-stage-5.md` 回归测试与新增 probe）。
 - 该版本还包含 v0.4.3 的旧黑名单→白名单统一迁移与 Google 429 可读错误提示。
+
+## v0.5.0 取消网站黑白名单，改为每次访问手动开启当前页翻译（2026-12-23）
+
+- 设计变更：删除用户侧网站规则网络/存储/UI —— `SiteRuleMode/SiteRuleSettings/siteRules` 设置与公开投影、`isSiteRuleMode`、
+  `normalizeSiteRule/isHostAllowed/setHostEnabled`（`src/utils/site.ts`）、Options「网站规则」分区（`SitesSection` + `HostListEditor`）、
+  Popup 的「当前网站」开关（`SiteToggleCard`）全部移除；公开补丁不再接受 `siteRules`。
+  注意保留 `src/core/dom/site-rules.ts` 的“站点特定 DOM 提取规则”（与用户黑白名单无关）。
+- 默认行为：`usePageSessionStore.enabled` 默认 `false`；每次打开/刷新网页都不发翻译请求、不显示译文。
+  用户在悬浮球面板打开「双语翻译」开关或按 `Alt+A`（或 `Alt+W` 整页）手动开启当前页面；
+  开关只存于内容脚本内存，不写入 `chrome.storage`，不按 hostname 记忆。`Settings.version=5`：旧存储中的 `siteRules`
+  在 merge 时自动丢弃；`version < 4` 仍迁移 `youtube.bilingualSubtitles=false`（YouTube 双语字幕默认关闭）。
+- Chrome fixture 验证（`manual-only.mjs` 11 项）：全新设置 `version=5` 无 `siteRules` 字段、Options 不含网站规则/黑白名单文案、
+  `settings/update` 不会写回 siteRules；首访默认不翻译且无翻译请求；悬浮球在 `html font-size:100px` 页面仍为 48×48、
+  面板仍为 318px 宽；面板开关可手动翻译且设置对象前后完全一致（不持久化）；刷新同一网站后再次默认关闭且无新增请求；
+  `Alt+A` 同样可手动开启当前页翻译。另验证 Popup 显示「网页翻译默认关闭」提示、无当前网站开关/黑白名单文案、保留引擎/PDF/显示模式入口（3 项）。
+- 回归：typecheck/build 通过；stage 6 主流程 42 项、OCR+Options/Popup/FloatingBall 24 项、纯逻辑 13 组、
+  YouTube 默认关闭 7 项；stage 5 主流程 65 项、Popup+Options UI 20 项、纯逻辑 12 组在显式开启字幕配置下全部通过。

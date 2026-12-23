@@ -5,7 +5,6 @@ import type {
   ImageOcrBackend,
   ImagePipeline,
   OcrLanguage,
-  SiteRuleMode,
   SubtitleOrder,
 } from '@/src/types';
 
@@ -87,10 +86,6 @@ export const DISPLAY_MODE_OPTIONS: readonly {
 
 export function isDisplayMode(value: unknown): value is DisplayMode {
   return value === 'bilingual' || value === 'translated';
-}
-
-export function isSiteRuleMode(value: unknown): value is SiteRuleMode {
-  return value === 'blacklist' || value === 'whitelist';
 }
 
 export function isImagePipeline(value: unknown): value is ImagePipeline {

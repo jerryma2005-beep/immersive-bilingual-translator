@@ -2,7 +2,6 @@ import {
   isBilingualTheme,
   isDisplayMode,
   isEngineId,
-  isSiteRuleMode,
   isSubtitleOrder,
 } from '@/src/config/options';
 import type {
@@ -13,7 +12,6 @@ import type {
 } from '@/src/types';
 import { isRecord } from '@/src/types/messages';
 import { AppError } from './errors';
-import { normalizeSiteRule } from './site';
 
 /** 只挑选非敏感字段，任何 API Key / Prompt / Endpoint 都不会下发给前台。 */
 export function toPublicSettings(settings: Settings): PublicSettings {
@@ -27,10 +25,6 @@ export function toPublicSettings(settings: Settings): PublicSettings {
     },
     style: { ...settings.style },
     shortcuts: { ...settings.shortcuts },
-    siteRules: {
-      mode: settings.siteRules.mode,
-      list: [...settings.siteRules.list],
-    },
     image: {
       mangaMode: settings.image.mangaMode,
       forceHorizontal: settings.image.forceHorizontal,
@@ -44,7 +38,6 @@ const ALLOWED_PUBLIC_KEYS = new Set([
   'displayMode',
   'style',
   'shortcuts',
-  'siteRules',
   'image',
   'youtube',
 ]);
@@ -136,28 +129,6 @@ export function sanitizePublicPatch(input: unknown): SettingsPatch {
       if (src[key] !== undefined) shortcuts[key] = readString(src[key], key).slice(0, 64);
     }
     out.shortcuts = shortcuts;
-  }
-
-  if (draft.siteRules !== undefined) {
-    const src = readObject(draft.siteRules, 'siteRules');
-    const rules: NonNullable<SettingsPatch['siteRules']> = {};
-    if (src.mode !== undefined) {
-      if (!isSiteRuleMode(src.mode)) fail('未知的网站规则模式');
-      rules.mode = src.mode;
-    }
-    if (src.list !== undefined) {
-      if (!Array.isArray(src.list) || src.list.length > 2000) {
-        fail('siteRules.list 必须是不超过 2000 项的数组');
-      }
-      const list: string[] = [];
-      for (const item of src.list) {
-        if (typeof item !== 'string' || item.length > 255) fail('网站规则必须是字符串');
-        const normalized = normalizeSiteRule(item);
-        if (normalized && !list.includes(normalized)) list.push(normalized);
-      }
-      rules.list = list;
-    }
-    out.siteRules = rules;
   }
 
   if (draft.image !== undefined) {

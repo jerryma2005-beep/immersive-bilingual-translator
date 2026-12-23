@@ -1,7 +1,6 @@
 import { usePageSessionStore } from '@/src/store/page-session';
 import { usePublicSettingsStore } from '@/src/store/public-settings';
 import { matchesShortcut } from '@/src/utils/shortcut';
-import { isHostAllowed } from '@/src/utils/site';
 
 function isEditableTarget(target: EventTarget | null): boolean {
   if (!(target instanceof Element)) return false;
@@ -27,7 +26,6 @@ export class PageShortcutController {
     if (isEditableTarget(event.target)) return;
     const settings = usePublicSettingsStore.getState().settings;
     if (!settings) return;
-    if (!isHostAllowed(settings.siteRules, location.hostname)) return;
     if (matchesShortcut(event, settings.shortcuts.toggleBilingual)) {
       event.preventDefault();
       event.stopPropagation();

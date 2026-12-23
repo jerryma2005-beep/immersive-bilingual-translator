@@ -12,7 +12,6 @@ export type DisplayMode = 'bilingual' | 'translated';
 /** 译文视觉主题。 */
 export type BilingualTheme = 'muted' | 'bar' | 'underline' | 'highlight' | 'blur';
 
-export type SiteRuleMode = 'blacklist' | 'whitelist';
 export type GoogleAuthMode = 'free' | 'official';
 export type MicrosoftAuthMode = 'edge' | 'azure';
 export type PdfLayoutMode = 'local' | 'service';
@@ -75,12 +74,6 @@ export interface ShortcutSettings {
   hoverTranslate: string;
 }
 
-export interface SiteRuleSettings {
-  mode: SiteRuleMode;
-  /** 规范化后的 hostname，可带 *. 前缀；不含协议与路径。 */
-  list: string[];
-}
-
 export interface PdfSettings {
   layoutMode: PdfLayoutMode;
   /** 模式 B：本地排版服务地址（PDFMathTranslate / BabelDOC 兼容适配）。 */
@@ -123,7 +116,6 @@ export interface Settings {
   engines: EngineSettings;
   style: StyleSettings;
   shortcuts: ShortcutSettings;
-  siteRules: SiteRuleSettings;
   pdf: PdfSettings;
   youtube: YoutubeSettings;
   image: ImageSettings;
@@ -139,7 +131,6 @@ export interface PublicSettings {
   translation: Pick<TranslationSettings, 'engine' | 'sourceLang' | 'targetLang'>;
   style: StyleSettings;
   shortcuts: ShortcutSettings;
-  siteRules: SiteRuleSettings;
   image: Pick<ImageSettings, 'mangaMode' | 'forceHorizontal'>;
   /** 字幕样式都是非敏感字段，Content Script 需要完整下发给播放器内字幕层。 */
   youtube: YoutubeSettings;

@@ -1,4 +1,4 @@
-# 目录设计与架构说明（阶段 1–6，v0.4.4）
+# 目录设计与架构说明（阶段 1–6，v0.5.0）
 
 ## 1. 目标与边界
 
@@ -47,10 +47,10 @@
 │   ├── popup/
 │   │   ├── index.html / main.tsx / App.tsx / style.css
 │   │   ├── hooks/useActiveTab.ts
-│   │   └── components/{SiteToggleCard,EngineSelector,DisplayModePicker,YoutubeDownloadCard,MangaModeCard}.tsx
+│   │   └── components/{ManualTranslationNotice,EngineSelector,DisplayModePicker,YoutubeDownloadCard,MangaModeCard}.tsx
 │   ├── options/
 │   │   ├── index.html / main.tsx / App.tsx / style.css / sections.ts
-│   │   ├── sections/{EnginesSection,AppearanceSection,ShortcutsSection,SitesSection,PdfSection}.tsx
+│   │   ├── sections/{EnginesSection,AppearanceSection,ShortcutsSection,PdfSection,YoutubeSection,ImageSection}.tsx
 │   │   └── components/               # 各分区小卡片与录制器
 │   └── pdf-viewer/                   # 【阶段 4 已实现】独立 PDF 阅读页
 │       ├── index.html / main.tsx / App.tsx / style.css
@@ -85,7 +85,6 @@
     │   ├── settings-storage.ts       # chrome.storage.local 读写 + 串行队列
     │   ├── normalize-settings.ts     # 合并后边界校验
     │   ├── public-settings.ts        # 私有 → 公开剔除 + 公开补丁白名单
-    │   ├── site.ts                   # hostname 规范化与启停规则
     │   ├── shortcut.ts               # 快捷键录制/匹配
     │   ├── merge.ts / errors.ts / cn.ts
     └── core/
@@ -123,7 +122,7 @@ Popup / Options UI
 
 - `Settings`：完整私有配置；`PublicSettings`：白名单投影，绝不含 `engines.*.apiKey`、Base URL、Prompt 等。
 - 公开更新 `settings/update-public` 走独立白名单 `sanitizePublicPatch`，只允许：
-  `translation.engine/sourceLang/targetLang`、`displayMode`、`style`、`shortcuts`、`siteRules`、
+  `translation.engine/sourceLang/targetLang`、`displayMode`、`style`、`shortcuts`、
   `image.mangaMode/forceHorizontal`、`shortcuts.toggleImageTranslation`、`youtube.bilingualSubtitles/subtitleOrder/fontSize/originalColor/translationColor/backgroundOpacity/offsetPercent`。
 - 完整配置接口 `settings/get`、`settings/update`、`settings/reset` 校验 `sender.id` 且 `sender.url` 必须属于本扩展源；
   Content Script 的 `sender.url` 是宿主网页，因此会被拒绝。不能只检查 `sender.tab`——以标签页打开的 Options 也会带 `tab`。
@@ -139,10 +138,11 @@ Popup / Options UI
   `deepseek-v4.1-flash-*`、`deepseek-chat`、`deepseek-reasoner` 在官方 Base URL 下自动迁移）、systemPrompt。
 - `style`: theme（muted/bar/underline/highlight/blur）、translationColor、fontSize。
 - `shortcuts`: toggleBilingual、toggleImageTranslation（默认 Alt+I）、translateFullPage、hoverTranslate。
-- `siteRules`: mode（blacklist/whitelist，默认 **whitelist**）、list（精确 host 或 `*.子域名`，默认空）。
-  首次访问任何网站默认不自动翻译；悬浮球面板或 Popup 的当前网站开关会把 host 写入白名单后启用。
-  `Settings.version=4`：`normalizeSettings` 将所有 `version < 3` 的旧 `blacklist` 配置（包括带自定义排除项的黑名单）
-  统一迁移为 `whitelist + []`（旧排除项是"不允许"语义，不能当作白名单允许项）；已经是白名单的配置保持不变。
+- **站点名单（v0.5.0 已移除）**：设置中不再有 `siteRules`，Options 不再有「网站规则」分区，Popup 不再有当前网站开关；
+  远程/用户站点黑白名单代码（`src/utils/site.ts`、`HostListEditor`、`SitesSection`、`SiteToggleCard`）全部删除。
+  `Settings.version=5`；旧存储的 `siteRules` 在 `mergeWithBase` 时因基准不再包含该键而被自动丢弃。
+  **网页翻译默认关闭、只由用户在内容脚本内存中手动开启**：`usePageSessionStore.enabled` 默认 `false`，
+  每次页面加载/刷新重置；通过悬浮球面板「双语翻译」开关或 `Alt+A`（`Alt+W` 整页）开启，不写配置、不按 hostname 记忆。
   对 `version < 4` 的配置一次性将 `youtube.bilingualSubtitles` 设为 `false`（v0.4.4 起默认关闭 YouTube 双语字幕）。
 - `pdf`: layoutMode（local/service）、localServiceUrl（默认 `http://127.0.0.1:7860`）。
   `normalizeSettings` 校验模式与 http/https 服务地址；Options 已有独立 PDF 分区。下载文件固定为纯译文单语原位排版，
@@ -240,15 +240,15 @@ snapshot 只含视频标题、轨道摘要、字幕时间轴与翻译进度，�
 
 ## 8. 视觉与交互入口
 
-- **Popup（380px）**：当前网站启停、三引擎选择、显示模式选择、打开 Options；接收并广播设置等。
+- **Popup（380px）**：手动翻译提示（网页翻译默认关闭、仅在当前页面手动开启）、三引擎选择、显示模式选择、打开 Options；接收并广播设置等。
   YouTube 页面额外显示「YouTube 字幕」卡片：双语开关、当前视频标题、状态/翻译进度、格式/内容选择与下载（读取
   Content Script 的只读快照；参数变更/下载均在 Popup 本机完成）。所有 http/https 页面显示「图片与漫画」卡片：
   「开启当前页漫画翻译模式」switch（写公开配置 `image.mangaMode`），以及悬停/右键使用提示。
-- **Options**：翻译引擎（含真实「测试连接与延迟」按钮）、双语样式实时预览、快捷键录制、网站规则、PDF
+- **Options**：翻译引擎（含真实「测试连接与延迟」按钮）、双语样式实时预览、快捷键录制、PDF
   （本地排版/服务模式、服务地址；说明下载为纯译文单语原位 PDF）、YouTube 字幕（开关、主副顺序、字号、原/译颜色、
   背景遮罩、垂直位置与实时预览）、图片与漫画（管线 A Vision / 管线 B 本地 OCR，Vision Base URL/Model/API Key，
   OCR backend 内置 Tesseract.js/本地 HTTP、离线语言 eng/jpn/kor、本地服务 URL、漫画译文强制横排）。
-- **Popup**：当前网站开关、引擎、显示模式、完整设置，以及「用 PDF 阅读器接管当前页」入口
+- **Popup**：手动翻译提示、引擎、显示模式、完整设置，以及「用 PDF 阅读器接管当前页」入口
   （http/https 当前标签页 URL 自动传给阅读器；非 PDF 由 Background `pdf/fetch` 拒绝）。
 - **Content 悬浮球**：可拖动圆形按钮（Pointer Capture，面板随位置在视口内重定位）+ 控制面板；
   双语/原文（`Alt+A` 同步）、暂停/继续、引擎切换（立即重译）、整页模式按钮（`Alt+W` 同步）、
@@ -256,7 +256,7 @@ snapshot 只含视频标题、轨道摘要、字幕时间轴与翻译进度，�
 - **正文翻译**：`extractBlocks` 只读提取 → `TranslationController` 批次（每批 ≤20 段）→
   Background `EngineManager`（字符上限打包/队列/重试/缓存）→ `item-view` 渲染；
   `IntersectionObserver(rootMargin: 100% 0px 100% 0px)` 懒加载；`MutationObserver` 260ms 防抖。
-  `Alt+W`（可自定义）切换强制整页：忽略正文根节点/站点白名单扫描 `body`，仍保留安全与站点排除区，
+  `Alt+W`（可自定义）切换强制整页：忽略正文根节点/站点特定排除规则扫描 `body`，仍保留安全与站点排除区，
   所有候选直接进入翻译队列；再按一次恢复视口懒加载，动态新增节点按当前模式处理。
 - **悬停单段**：`HoverTranslationController` 监听修饰键（默认 Control，可自定义）与指针移动，
   `hover-target.ts` 按与提取器一致的规则定位当前块（同样过滤代码/输入/导航/插件 Shadow UI）；
@@ -344,7 +344,7 @@ snapshot 只含视频标题、轨道摘要、字幕时间轴与翻译进度，�
   Popup `YoutubeDownloadCard`；Options `YoutubeSection` + `SubtitlePreview`。验证见 `docs/VERIFICATION-stage-5.md`。
   已知边界：真实 YouTube 在无头/无 PO Token 环境可能返回 200 空 timedtext（插件给出可读错误并恢复原生 CC）；
   同时存在人工与自动字幕的语言在页面 `setOption` 路径下通常由 YouTube 自行选择人工字幕，Background 直取路径可精确取轨道。
-- **阶段 6（已完成，v0.4.4）**：`entrypoints/offscreen/{index.html,main.ts}`；`entrypoints/background.ts` 注册图片右键菜单；
+- **阶段 6（已完成，v0.5.0）**：`entrypoints/offscreen/{index.html,main.ts}`；`entrypoints/background.ts` 注册图片右键菜单；
   `src/core/image/{geometry,vision,ocr-blocks,text-layout,renderer,overlay-layer,overlay-frame,overlay-hover,overlay-styles,manga-scanner,dom-targets,content-source,controller}.ts`；
   `src/background/{image-source,image-vision,image-local-ocr,image-service,image-menu,offscreen-ocr}.ts`；`src/types/image.ts`；
   `src/utils/messaging.ts`（offscreen 通道）；`public/tesseract/*`；Popup `MangaModeCard`；Options `ImageSection` + `ImagePipelineFields`；

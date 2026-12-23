@@ -5,11 +5,10 @@ import {
   Globe2,
   Keyboard,
   Palette,
-  ShieldCheck,
   type LucideIcon,
 } from 'lucide-react';
 
-export type SectionId = 'engines' | 'appearance' | 'shortcuts' | 'sites' | 'pdf' | 'youtube' | 'image';
+export type SectionId = 'engines' | 'appearance' | 'shortcuts' | 'pdf' | 'youtube' | 'image';
 
 export interface SectionMeta {
   id: SectionId;
@@ -36,12 +35,6 @@ export const SECTION_META: readonly SectionMeta[] = [
     label: '快捷键',
     description: '按下组合键即可切换双语、翻译整页或在悬停段落时翻译。',
     icon: Keyboard,
-  },
-  {
-    id: 'sites',
-    label: '网站规则',
-    description: '用黑名单或白名单决定哪些网站启用翻译，规则仅保存在本机。',
-    icon: ShieldCheck,
   },
   {
     id: 'pdf',

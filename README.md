@@ -5,12 +5,12 @@
 本地优先（local-first）、无账号、无遥测的 Manifest V3 浏览器扩展：网页双语对照、PDF 双语阅读器、YouTube 双语字幕与图片/漫画翻译。
 基于 **WXT + React 18 + TypeScript + Tailwind CSS** 构建，源代码以 [MIT License](./LICENSE) 开源发布。
 
-> 当前版本 **v0.4.4**。项目最初为个人自用，现已开源；功能与验证记录按阶段整理在 [`docs/`](./docs)。
+> 当前版本 **v0.5.0**。项目最初为个人自用，现已开源；功能与验证记录按阶段整理在 [`docs/`](./docs)。
 > 开发约束见 [`AGENTS.md`](./AGENTS.md)；完整分阶段需求为项目内部文档，不随公开仓库发布。
 
 ## 安装（普通用户）
 
-1. 前往 [GitHub Releases](../../releases/latest) 下载最新 `immersive-bilingual-translator-0.4.4-chrome.zip` 并解压
+1. 前往 [GitHub Releases](../../releases/latest) 下载最新 `immersive-bilingual-translator-0.5.0-chrome.zip` 并解压
    （解压后的目录根层应直接包含 `manifest.json`、`background.js` 与 `assets/`）。
 2. 打开 Chrome / Edge：Chrome 进入 `chrome://extensions` 并打开右上角「开发者模式」；Edge 进入 `edge://extensions`
    并打开左侧「开发人员模式」。
@@ -20,7 +20,7 @@
 
 > 本插件目前不以 Chrome Web Store 上架包形式分发，需要以未打包扩展方式手动加载。macOS / Windows / Linux 的 Chrome 与 Edge 均可使用。
 
-## 当前进度：所有阶段（1–6）已完成（v0.4.4）
+## 当前进度：所有阶段（1–6）已完成（v0.5.0）
 
 已经具备：
 
@@ -30,7 +30,7 @@
 - Background Service Worker：消息路由、配置读写、串行写入、公开配置广播、sender 权限校验。
 - Popup：当前网站启停开关、三引擎切换、显示模式切换、打开完整设置。
 - Options：三引擎配置（Key / Endpoint / Model / Prompt / 并发 / 批量上限）、
-  双语样式实时预览、快捷键录制、网站黑白名单、PDF、YouTube 字幕、图片与漫画（Vision / 本地 OCR）；
+  双语样式实时预览、快捷键录制、PDF、YouTube 字幕、图片与漫画（Vision / 本地 OCR）；
   所有修改自动保存到 `chrome.storage.local`。
 - Content Script：Shadow DOM 隔离的悬浮球与控制面板，可切换双语/原文、暂停、切换引擎、
   触发「翻译本页图片」与「漫画模式」开关；悬浮球**支持按住拖动**，面板会跟随悬浮球在视口内重新定位。
@@ -46,15 +46,15 @@
   25 段等长批量顺序保持验证通过。
 - 网页双语翻译：正文识别、`p/h1-h6/li/blockquote/td/figcaption` 与纯文本容器、行内链接保留原样、
   代码/公式/输入框/编辑区过滤；GitHub、X/Twitter、Reddit、Hacker News、Medium、Substack、arXiv
-  站点规则；`IntersectionObserver` 视口上下 1 屏懒加载；`MutationObserver` 监听动态内容。
+  内置站点特定提取规则；`IntersectionObserver` 视口上下 1 屏懒加载；`MutationObserver` 监听动态内容。
   译文 `<font class="my-immersive-trans">` 紧随原文（列表项/表格单元格内追加），支持
   muted / bar / underline / highlight / blur 主题、自定义颜色字号、双语/仅译文切换。
-  **默认不自动翻译任何网站（v0.4.3 起）**：首次访问时不发送翻译请求、不显示译文；需要在悬浮球面板或 Popup 中打开
-  「双语翻译 / 在当前网站启用翻译」开关，插件会把当前 hostname 加入白名单后才开始翻译。升级时所有旧版「黑名单」配置
-  （包括带自定义排除项的黑名单）都会统一迁移为「白名单 + 空列表」——旧排除项不会反向变成允许项；已经是白名单的配置保持不变。
+  **网页翻译默认关闭，由用户在当前页面手动开启（v0.5.0 起）**：每次打开或刷新网页都不发送翻译请求、不显示译文；
+  需要时点击右下角悬浮球打开「双语翻译」开关（或按 `Alt+A`），也可以使用面板的「翻译整页」/`Alt+W` 手动开启。
+  翻译仅对当前页面本次访问有效，不写入配置，也**不再记录任何网站黑白名单**；旧版的 `siteRules` 字段在升级后会被丢弃。
   注入宿主页面的悬浮球与控制面板不依赖宿主 `<html>` 的 rem 根字号（构建时统一换算为 px）：
   即使网站把根字号设为 100px，悬浮球仍保持 48×48、控制面板保持 318px 宽。
-- 网页快捷键：`Alt+A` 切换双语/原文，`Alt+W` 强制整页（忽略正文根节点/站点白名单整页扫描，
+- 网页快捷键：`Alt+A` 切换当前页双语/原文（默认关闭，按下则手动开启），`Alt+W` 强制整页（忽略正文根节点/站点特定排除规则扫描，
   再按一次恢复视口懒加载；控制面板也有「翻译整页」按钮），按住修饰键（默认 Control）悬停单段翻译
   （按住期间显示临时译文，松开/移出/失焦即清理并取消失效请求；与自动翻译去重、命中 IndexedDB 缓存）。
 - **PDF 双语阅读器（阶段 4）**：`entrypoints/pdf-viewer/` 独立阅读页，可通过 Popup「用 PDF 阅读器接管当前页」
@@ -172,7 +172,7 @@ GB2312/拉丁/符号子集），许可见 `public/fonts/OFL-NotoSansSC.txt`。PD
 
 Options 截图（阶段 1 界面框架）：[翻译引擎](./docs/screenshots/options-engines.png) ·
 [双语样式](./docs/screenshots/options-appearance.png) ·
-[快捷键](./docs/screenshots/options-shortcuts.png) · [网站规则](./docs/screenshots/options-sites.png)
+[快捷键](./docs/screenshots/options-shortcuts.png)
 
 ## 快速开始
 

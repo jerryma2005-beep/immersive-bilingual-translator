@@ -9,7 +9,6 @@ import {
 } from '@/src/store/public-settings';
 import { usePageSessionStore } from '@/src/store/page-session';
 import { cn } from '@/src/utils/cn';
-import { isHostAllowed, setHostEnabled } from '@/src/utils/site';
 import { ControlPanel } from './components/ControlPanel';
 import { useDraggableFab } from './hooks/useDraggableFab';
 
@@ -36,7 +35,6 @@ export function FloatingBall({ controller, onTranslateImages }: FloatingBallProp
   const forceFullPage = usePageSessionStore((state) => state.forceFullPage);
   const setEnabled = usePageSessionStore((state) => state.setEnabled);
   const setPaused = usePageSessionStore((state) => state.setPaused);
-  const setForceFullPage = usePageSessionStore((state) => state.setForceFullPage);
   const toggleForceFullPage = usePageSessionStore((state) => state.toggleForceFullPage);
 
   const notify = useCallback((message: string) => {
@@ -63,32 +61,18 @@ export function FloatingBall({ controller, onTranslateImages }: FloatingBallProp
   useEffect(() => controller.subscribe(setProgress), [controller]);
 
   const hostname = window.location.hostname || '当前页面';
-  const siteAllowed = settings ? isHostAllowed(settings.siteRules, hostname) : true;
-  const previousAllowed = useRef<boolean | null>(null);
-
-  // 网站规则改变时同步开关状态；本页的手动切换不会被其他设置变更覆盖。
-  useEffect(() => {
-    if (previousAllowed.current === siteAllowed) return;
-    previousAllowed.current = siteAllowed;
-    setEnabled(siteAllowed);
-    if (!siteAllowed) {
-      setPaused(false);
-      setForceFullPage(false);
-    }
-  }, [setEnabled, setForceFullPage, setPaused, siteAllowed]);
 
   const previousFullPage = useRef(forceFullPage);
   useEffect(() => {
     if (previousFullPage.current === forceFullPage) return;
     previousFullPage.current = forceFullPage;
-    if (!siteAllowed) return;
     const shortcut = settings?.shortcuts.translateFullPage ?? 'Alt+W';
     notify(
       forceFullPage
         ? `已开启整页强制翻译 · 再按 ${shortcut} 恢复视口懒加载`
         : '已恢复视口懒加载',
     );
-  }, [forceFullPage, notify, settings?.shortcuts.translateFullPage, siteAllowed]);
+  }, [forceFullPage, notify, settings?.shortcuts.translateFullPage]);
 
   const busy = status === 'saving';
   const engine = settings?.translation.engine ?? 'google';
@@ -104,9 +88,9 @@ export function FloatingBall({ controller, onTranslateImages }: FloatingBallProp
 
   const settingsReady = settings !== null;
   useEffect(() => {
-    controller.setActive(settingsReady && siteAllowed && translationOn);
+    controller.setActive(settingsReady && translationOn);
     controller.setPaused(paused);
-  }, [controller, settingsReady, siteAllowed, translationOn, paused]);
+  }, [controller, settingsReady, translationOn, paused]);
 
   const handleEngineChange = (next: EngineId) => {
     if (next === engine) return;
@@ -123,34 +107,19 @@ export function FloatingBall({ controller, onTranslateImages }: FloatingBallProp
   };
 
   const handleTranslationChange = (next: boolean) => {
-    if (!next) {
-      setPaused(false);
-      setEnabled(false);
-      return;
-    }
-    if (!siteAllowed && settings) {
-      // 默认白名单为空：首次在某个网站打开双语翻译时，把当前 hostname 加入允许列表。
-      void update({
-        siteRules: setHostEnabled(settings.siteRules, hostname, true),
-      }).then((ok) => {
-        if (!ok) notify('启用当前网站翻译失败，请稍后重试');
-      });
-    }
     setPaused(false);
-    setEnabled(true);
+    setEnabled(next);
   };
 
   const loading = progress.loading > 0;
-  const dotClass = !siteAllowed
-    ? 'bg-slate-300'
-    : paused
-      ? 'bg-amber-400'
-      : progress.error
-        ? 'bg-red-400'
-        : translationOn
-          ? loading
-            ? 'bg-sky-400 animate-pulse'
-            : 'bg-emerald-400'
+  const dotClass = paused
+    ? 'bg-amber-400'
+    : progress.error
+      ? 'bg-red-400'
+      : translationOn
+        ? loading
+          ? 'bg-sky-400 animate-pulse'
+          : 'bg-emerald-400'
         : 'bg-slate-300';
 
   return (
@@ -184,7 +153,6 @@ export function FloatingBall({ controller, onTranslateImages }: FloatingBallProp
       {open && settings ? (
         <ControlPanel
           hostname={hostname}
-          siteAllowed={siteAllowed}
           translationOn={translationOn}
           paused={paused}
           fullPage={forceFullPage}

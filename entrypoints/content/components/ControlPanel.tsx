@@ -19,7 +19,6 @@ import { EngineSwitch } from './EngineSwitch';
 
 interface ControlPanelProps {
   hostname: string;
-  siteAllowed: boolean;
   translationOn: boolean;
   paused: boolean;
   fullPage: boolean;
@@ -40,7 +39,6 @@ interface ControlPanelProps {
 
 export function ControlPanel({
   hostname,
-  siteAllowed,
   translationOn,
   paused,
   fullPage,
@@ -67,10 +65,8 @@ export function ControlPanel({
         : progress.completed > 0
           ? `已翻译 ${progress.completed} 段`
           : '等待可视区域内容';
-  const statusText = !siteAllowed
-    ? '此站点尚未启用翻译 · 打开右侧开关后在本站启用'
-    : paused
-      ? '已暂停本页翻译'
+  const statusText = paused
+    ? '已暂停本页翻译'
       : progress.error
         ? '翻译出错，查看下方详情'
       : translationOn
@@ -81,7 +77,7 @@ export function ControlPanel({
             : progress.completed > 0
               ? `双语模式 · 已翻译 ${progress.completed} 段`
               : '双语模式 · 随滚动自动翻译'
-        : '原文模式 · 点击切换回双语';
+        : '网页翻译已关闭 · 打开开关后翻译当前页面（仅本次访问有效）';
 
   return (
     <div
@@ -131,7 +127,7 @@ export function ControlPanel({
               <div className="mt-0.5 text-[10.5px] leading-4 text-slate-400">{statusText}</div>
             </div>
             <Switch
-              checked={siteAllowed && translationOn && !paused}
+              checked={translationOn && !paused}
               ariaLabel="切换双语或原文"
               onCheckedChange={onTranslationChange}
             />
@@ -143,7 +139,6 @@ export function ControlPanel({
             </span>
             <button
               type="button"
-              disabled={!siteAllowed}
               onClick={onTogglePause}
               className="rounded-md px-2 py-1 text-[10.5px] font-medium text-indigo-600 transition-colors hover:bg-indigo-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/30 disabled:cursor-not-allowed disabled:opacity-50"
             >
@@ -158,7 +153,6 @@ export function ControlPanel({
             <button
               type="button"
               aria-pressed={fullPage}
-              disabled={!siteAllowed}
               onClick={onToggleFullPage}
               className="shrink-0 rounded-md px-1.5 py-0.5 text-[10.5px] font-medium text-indigo-600 transition-colors hover:bg-indigo-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/30 disabled:cursor-not-allowed disabled:opacity-50"
             >

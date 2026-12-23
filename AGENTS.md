@@ -83,10 +83,12 @@
 - Shadow DOM 内的交互事件要阻止向宿主页面冒泡，避免触发宿主快捷键。
 - Shadow DOM 中的 UI 尺寸/字号不得依赖 `rem`（`rem` 相对宿主 `<html>` 根字号，OPPO 等站点把根字号设为 100px 会让悬浮球巨大化）：
   构建时 PostCSS 将生成 CSS 中的 `rem` 统一换算为 px（1rem=16px），内联样式/JS 尺寸也使用 px。
-- 网页自动翻译默认关闭（v0.4.3 起）：`siteRules` 默认 `{ mode: 'whitelist', list: [] }`；首次访问不请求翻译，
-  用户在悬浮球面板 / Popup 打开当前网站双语开关后写入白名单再启用。Options → 网站规则仍可切换黑名单/白名单。
-  `normalizeSettings` 负责一次性迁移（Settings.version=4）：所有 `version < 3` 且为 `blacklist` 的旧配置
-  （含自定义排除项）统一改为 `whitelist + []`；旧排除项不能当作允许项。已经是白名单的配置保持原样。
+- 网页翻译默认关闭且不记录任何网站名单（v0.5.0 起）：删除用户侧 `siteRules` 类型/配置/公开补丁/Options「网站规则」分区/
+  Popup 当前网站开关与 `src/utils/site.ts`；`Settings.version=5`，旧存储里的 `siteRules` 在 merge 时自动丢弃。
+  页面翻译开关只存在于内容脚本内存 `usePageSessionStore`（`enabled` 默认 `false`，每次页面加载/刷新重置），
+  用户通过悬浮球面板「双语翻译」开关或 `Alt+A`（`Alt+W` 整页）手动开启当前页面；不得再引入持久化的
+  网站黑白名单或按 hostname 自动启用翻译的逻辑。注意与 `src/core/dom/site-rules.ts` 区分：后者是提取 DOM 的
+  站点特定规则，不是用户网站黑名单，需保留。
 - YouTube 双语字幕默认关闭（v0.4.4 起）：`youtube.bilingualSubtitles` 默认 `false`；只有用户在 Options →「YouTube 字幕」、
   Popup 字幕卡片或播放器「译」菜单显式开启后才读取字幕/翻译并显示字幕层。`normalizeSettings` 对 `version < 4`
   的配置一次性把 `bilingualSubtitles` 设为 `false`（旧版本默认 true，无法区分主动开启，因此升级后由用户重新选择）。
@@ -111,7 +113,7 @@ entrypoints/
   pdf-viewer/              # 阶段 4：内嵌 PDF.js 阅读器（已实现）
 src/
   types/                   # Settings / 消息协议 / 翻译引擎接口
-  utils/                   # messaging、storage、site、merge 等纯逻辑
+  utils/                   # messaging、storage、settings-storage、merge 等纯逻辑
   store/                   # Zustand：Options 私有设置 store、前台 PublicSettings store
   config/                  # 默认设置、引擎元数据、语言列表
   background/              # Background 内部实现：路由器、设置服务（按职责拆分）
@@ -137,7 +139,7 @@ src/
    验证：Google/Microsoft 走真实网络；DeepSeek 以本地 OpenAI 兼容 mock 覆盖 XML 批量、25 段顺序、格式异常降级、缓存命中与 429 重试，并已由用户在本机用真实官方 API Key 实测确认翻译可用（v0.2.1，2026-12-20，用户反馈）。
 3. **阶段 3（已完成，v0.2.1）**：正文识别、视口懒加载、MutationObserver 动态内容、双语注入与主题、
    站点规则（含 Reddit）、`Alt+A` 双语/原文切换、悬浮球拖动均已实现；
-   `Alt+W` 强制整页（忽略正文根节点/站点白名单整页扫描，再按恢复视口懒加载，面板也有整页按钮）、
+   `Alt+W` 强制整页（忽略正文根节点/站点特定排除规则扫描，再按恢复视口懒加载，面板也有整页按钮）、
    按住修饰键（默认 Control）悬停单段翻译（临时译文、取消与清理、命中缓存、不重复自动翻译项）已接入。
    验证：typecheck / build 通过；Chrome 159（临时 profile，headless）+ 本地 OpenAI 兼容 mock 46 项断言通过，
    详见 `docs/VERIFICATION-web-translation.md`。
@@ -156,7 +158,7 @@ src/
    内容支持双语（原上译下/译上原下）/仅译文/仅原文，文件名 `标题_语言代码_双语|译文|原文.ext`；Popup 字幕卡片、
    Options「YouTube 字幕」分区与实时预览（v0.4.4 起双语字幕默认关闭，需用户在 Options/Popup/播放器「译」菜单显式开启）。验证：typecheck/build 通过；纯逻辑 12 组断言、Chrome 159 fixture
    65 项断言、Popup+Options 20 项断言、真实 YouTube 11 项冒烟断言，详见 `docs/VERIFICATION-stage-5.md`。
-6. **阶段 6（已完成，v0.4.4）**：图片与漫画翻译全链路——通用入口（Context Menu「翻译此图片」、>150×150 图片悬停「译」、
+6. **阶段 6（已完成，v0.5.0）**：图片与漫画翻译全链路——通用入口（Context Menu「翻译此图片」、>150×150 图片悬停「译」、
    悬浮球「翻译本页图片」）、漫画模式（Popup/悬浮球开关、大尺寸图片 IntersectionObserver 懒加载 + 预取下一张、
    MutationObserver/load 防抖重扫、Alt+I 原图/译图切换）；Background 图片取件（Referer、magic 校验、10 MB/20 秒上限、
    data URL 防 CORS/Canvas 污染）；管线 A OpenAI Vision 兼容（Vision 提示词/严格 JSON 数组解析/颜色与方向校验；
@@ -165,7 +167,7 @@ src/
    Canvas 智能擦除（边缘内缘主背景色/均值）与自适应重绘（横/竖排自动判断或强制横排、二分最大字号、CJK 竖列、对比色+描边、
    最长边 2600px）；Shadow DOM 覆盖层精准跟随 `<img>`、原图悬停透视/关闭、错误/加载 pill；Popup「图片与漫画」卡片、
    Options「图片与漫画」分区（管线、Vision 端点/密钥/模型、OCR 来源、离线语言、本地 URL、强制横排）。验证：typecheck/build
-   通过；纯逻辑 13 组、Chrome 159 HTTPS 跨域图片 fixture 42 项、OCR+Options/Popup/FloatingBall UI 24 项、默认站点/大根字号悬浮球回归 12 项，
+   通过；纯逻辑 13 组、Chrome 159 HTTPS 跨域图片 fixture 42 项、OCR+Options/Popup/FloatingBall UI 24 项、手动翻译/默认关闭 11 项、Popup 提示 3 项，
    详见 `docs/VERIFICATION-stage-6.md`。已知边界：Tesseract 对复杂竖排漫画质量有限（推荐 Vision）；本地后端需遵循约定协议；
    `object-fit: contain/cover` 对齐未适配；图片翻译结果未持久化缓存。
 
@@ -193,4 +195,4 @@ npm run dev         # WXT 开发模式，热重载并启动 Chrome
 | 阶段 3 | 已完成 | 正文提取/站点规则/IO 懒加载/MutationObserver/双语渲染/主题/Alt+A/Alt+W 强制整页/修饰键悬停单段/悬浮球拖动均已完成并验证 |
 | 阶段 4 | 已完成 | PDF.js 阅读器/左右对照（左原文、右原位译文页）+原位叠加/双向定位/纯译文单语原位 PDF 导出/模式 B 预留均已落地并验证 |
 | 阶段 5 | 已完成 | MAIN world 轨道/字幕拦截、ASR 断句与 DeepSeek 25 句字幕语境、时间轴回填、Shadow DOM 双语字幕层/拖动、控制栏「译」菜单、SRT/VTT/ASS/TXT 导出、Popup 下载卡片、Options 样式分区均已落地；验证见 `docs/VERIFICATION-stage-5.md`（v0.3.0） |
-| 阶段 6 | 已完成 | 图片/漫画翻译：Background 取图+Vision/本地 OCR 双管线+Tesseract offline offscreen、Canvas 擦除重排、悬停/右键/漫画懒加载/原图对比、Popup/Options/FloatingBall 入口全部落地；验证见 `docs/VERIFICATION-stage-6.md`（v0.4.4） |
+| 阶段 6 | 已完成 | 图片/漫画翻译：Background 取图+Vision/本地 OCR 双管线+Tesseract offline offscreen、Canvas 擦除重排、悬停/右键/漫画懒加载/原图对比、Popup/Options/FloatingBall 入口全部落地；验证见 `docs/VERIFICATION-stage-6.md`（v0.5.0） |

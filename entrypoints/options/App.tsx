@@ -8,7 +8,6 @@ import { Sidebar } from './components/Sidebar';
 import { AppearanceSection } from './sections/AppearanceSection';
 import { EnginesSection } from './sections/EnginesSection';
 import { ShortcutsSection } from './sections/ShortcutsSection';
-import { SitesSection } from './sections/SitesSection';
 import { PdfSection } from './sections/PdfSection';
 import { YoutubeSection } from './sections/YoutubeSection';
 import { ImageSection } from './sections/ImageSection';
@@ -23,7 +22,6 @@ const SECTION_COMPONENTS: Record<SectionId, () => JSX.Element> = {
   engines: EnginesSection,
   appearance: AppearanceSection,
   shortcuts: ShortcutsSection,
-  sites: SitesSection,
   pdf: PdfSection,
   youtube: YoutubeSection,
   image: ImageSection,

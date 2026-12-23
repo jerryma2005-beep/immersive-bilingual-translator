@@ -1,7 +1,6 @@
 import type { PublicSettings } from '@/src/types/settings';
 import { usePublicSettingsStore } from '@/src/store/public-settings';
 import { usePageSessionStore } from '@/src/store/page-session';
-import { isHostAllowed } from '@/src/utils/site';
 import {
   isModifierPressed,
   modifierFromKey,
@@ -76,7 +75,7 @@ export class HoverTranslationController {
 
   private getHoverState(): { settings: PublicSettings; modifier: HoverModifier } | null {
     const settings = usePublicSettingsStore.getState().settings;
-    if (!settings || !isHostAllowed(settings.siteRules, location.hostname)) return null;
+    if (!settings) return null;
     const modifier = normalizeHoverModifier(settings.shortcuts.hoverTranslate);
     return modifier ? { settings, modifier } : null;
   }
