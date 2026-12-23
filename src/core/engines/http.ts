@@ -52,6 +52,13 @@ function summarizeErrorBody(body: string): string {
   } catch {
     // 非 JSON 错误页，直接截断原文。
   }
+  if (/^<!doctype\s+html\b|^<html\b/i.test(trimmed)) {
+    const title = /<title[^>]*>([\s\S]*?)<\/title>/i
+      .exec(trimmed)?.[1]
+      ?.replace(/\s+/g, ' ')
+      .trim();
+    return `返回了 HTML 错误页${title ? `（${title.slice(0, 80)}）` : ''}，可能是限流、人机验证或网络代理拦截`;
+  }
   return trimmed.replace(/\s+/g, ' ').slice(0, 200);
 }
 

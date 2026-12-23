@@ -109,12 +109,28 @@ export class GoogleEngine implements ITranslatorEngine {
       dj: '1',
       q: text,
     });
-    const data = await requestJson<unknown>(
-      `${FREE_ENDPOINT}?${params.toString()}`,
-      { method: 'GET' },
-      'Google 翻译',
-      25_000,
-    );
+    let data: unknown;
+    try {
+      data = await requestJson<unknown>(
+        `${FREE_ENDPOINT}?${params.toString()}`,
+        { method: 'GET' },
+        'Google 翻译',
+        25_000,
+      );
+    } catch (error) {
+      if (error instanceof TranslationRequestError && error.status === 429) {
+        throw new TranslationRequestError(
+          'Google 免费翻译接口暂时被限制（HTTP 429）。请稍后重试、切换网络或代理节点，或改用 Microsoft / DeepSeek、Google Cloud 官方 Key 模式。',
+          {
+            status: error.status,
+            retryable: true,
+            retryAfterMs: error.retryAfterMs,
+            cause: error,
+          },
+        );
+      }
+      throw error;
+    }
     try {
       return parseFreeResponse(data);
     } catch (error) {

@@ -230,3 +230,19 @@
     打开控制面板为 **318×451**（正常尺寸），可点击开关启用当前网站；启用翻译后关闭面板，悬浮球仍为 48×48。
 - **回归**：typecheck/build 通过；stage 6 纯逻辑 12 组（新增默认白名单/迁移断言）、主流程 42 项、OCR+Options/Popup/FloatingBall 24 项全部通过；
   另回归阶段 5 主流程 65 项、Popup+Options UI 20 项、纯逻辑 12 组全部通过。
+
+## v0.4.3 旧黑名单迁移修复 + Google 429 可读错误（2026-12-23）
+
+- 用户反馈 v0.4.2 后新网站仍会自动翻译：原因是 v0.4.2 迁移只处理 `blacklist + []`；若老用户黑名单中有自定义排除项，
+  仍保持黑名单模式，因此未列出的新网站继续自动翻译。修复：`DEFAULT_SETTINGS.version=3`，`normalizeSettings` 对所有
+  `version < 3` 且 `siteRules.mode='blacklist'` 的配置统一改为 `whitelist + []`（旧排除项不能反向变成允许项）；
+  已是白名单的配置保持不变；v3 以后用户主动切回黑名单则保持。Chrome fixture 验证默认 `version=3 / whitelist / []`，
+  首访不请求、不显示译文；悬浮球面板开关可把 host 写入白名单并开始翻译（12 项通过）。
+- Google 免费翻译接口 429：使用当前 macOS 系统代理直接用 curl 访问 `translate.googleapis.com/translate_a/single`
+  （含 `dj=1`、无/有 Chrome UA）、`translate.google.com/translate_a/single`、`clients5.google.com/translate_a/t?client=dict-chrome-ex`
+  均返回 **HTTP 429 / 302→Sorry 页面**（同一出口 IP 被 Google 限流），不是插件参数错误；请求本身格式与 URL 参数无误。
+  代码改进：`GoogleEngine` 在免费接口 429 时不再把 Google 的 HTML 原文拼进错误，而是给出可读提示
+  「Google 免费翻译接口暂时被限制（HTTP 429）。请稍后重试、切换网络或代理节点，或改用 Microsoft / DeepSeek、Google Cloud 官方 Key 模式。」
+  `http.ts` 对其他非 JSON HTML 错误页只保留标题摘要（如 `Sorry...`），不泄漏大段 HTML；429 仍按现有 3 次指数退避重试。
+  纯逻辑测试用 mock fetch 验证了 429/HTML 错误的消息摘要化（13 组全部通过）。
+- 回归：typecheck/build 通过；阶段 6 主流程 42 项、OCR+Options/Popup/FloatingBall 24 项、纯逻辑 13 组通过。

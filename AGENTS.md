@@ -59,6 +59,9 @@
 - **Microsoft 免 Key 上游变更（2026-12-20 实测）**：旧 `edge.microsoft.com/translate/auth` 已返回 404。
   免 Key 模式改用 `https://edge.microsoft.com/translate/translatetext`（裸字符串数组 POST，需转义 HTML 并解码响应）；
   Azure 官方 Key + Region 模式仍走 `api.cognitive.microsofttranslator.com`。不要把旧 JWT 流程重新加回来。
+- **Google 免费接口限流**：`translate.googleapis.com` 免 Key 网页接口会按出口 IP 返回 HTTP 429「Sorry...」HTML 页面；
+  不得把原始 HTML 直接拼到错误里，也不得静默切换引擎。`GoogleEngine` 将其映射为可读提示（切换网络/代理节点、
+  Google Cloud 官方 Key 模式，或改用 Microsoft/DeepSeek），`http.ts` 对其他 HTML 错误页也做摘要化。
 - **DeepSeek 模型名（2026-12-20 官方文档核对）**：V4.1-Flash-1214 是模型版本名，官方 API 的调用 ID 是 `deepseek-flash`
   （始终指向最新 Flash）；另有 `deepseek-v4-pro`，旧 `deepseek-v4-flash` 当前仍路由到最新 Flash。
   `deepseek-chat` / `deepseek-reasoner` 已于 2026-07-24 下线，不要再加入预设。默认与官方 Base URL 下的旧模型别名会自动迁移到 `deepseek-flash`。
@@ -80,9 +83,10 @@
 - Shadow DOM 内的交互事件要阻止向宿主页面冒泡，避免触发宿主快捷键。
 - Shadow DOM 中的 UI 尺寸/字号不得依赖 `rem`（`rem` 相对宿主 `<html>` 根字号，OPPO 等站点把根字号设为 100px 会让悬浮球巨大化）：
   构建时 PostCSS 将生成 CSS 中的 `rem` 统一换算为 px（1rem=16px），内联样式/JS 尺寸也使用 px。
-- 网页自动翻译默认关闭（v0.4.2 起）：`siteRules` 默认 `{ mode: 'whitelist', list: [] }`；首次访问不请求翻译，
+- 网页自动翻译默认关闭（v0.4.3 起）：`siteRules` 默认 `{ mode: 'whitelist', list: [] }`；首次访问不请求翻译，
   用户在悬浮球面板 / Popup 打开当前网站双语开关后写入白名单再启用。Options → 网站规则仍可切换黑名单/白名单。
-  `normalizeSettings` 负责 v1 旧默认 `blacklist+[]` → v2 `whitelist+[]` 的一次性迁移（Settings.version=2）。
+  `normalizeSettings` 负责一次性迁移（Settings.version=3）：所有 `version < 3` 且为 `blacklist` 的旧配置
+  （含自定义排除项）统一改为 `whitelist + []`；旧排除项不能当作允许项。已经是白名单的配置保持原样。
 
 ### 3.6 代码组织
 
@@ -149,7 +153,7 @@ src/
    内容支持双语（原上译下/译上原下）/仅译文/仅原文，文件名 `标题_语言代码_双语|译文|原文.ext`；Popup 字幕卡片、
    Options「YouTube 字幕」分区与实时预览。验证：typecheck/build 通过；纯逻辑 12 组断言、Chrome 159 fixture
    65 项断言、Popup+Options 20 项断言、真实 YouTube 11 项冒烟断言，详见 `docs/VERIFICATION-stage-5.md`。
-6. **阶段 6（已完成，v0.4.2）**：图片与漫画翻译全链路——通用入口（Context Menu「翻译此图片」、>150×150 图片悬停「译」、
+6. **阶段 6（已完成，v0.4.3）**：图片与漫画翻译全链路——通用入口（Context Menu「翻译此图片」、>150×150 图片悬停「译」、
    悬浮球「翻译本页图片」）、漫画模式（Popup/悬浮球开关、大尺寸图片 IntersectionObserver 懒加载 + 预取下一张、
    MutationObserver/load 防抖重扫、Alt+I 原图/译图切换）；Background 图片取件（Referer、magic 校验、10 MB/20 秒上限、
    data URL 防 CORS/Canvas 污染）；管线 A OpenAI Vision 兼容（Vision 提示词/严格 JSON 数组解析/颜色与方向校验；
@@ -158,7 +162,7 @@ src/
    Canvas 智能擦除（边缘内缘主背景色/均值）与自适应重绘（横/竖排自动判断或强制横排、二分最大字号、CJK 竖列、对比色+描边、
    最长边 2600px）；Shadow DOM 覆盖层精准跟随 `<img>`、原图悬停透视/关闭、错误/加载 pill；Popup「图片与漫画」卡片、
    Options「图片与漫画」分区（管线、Vision 端点/密钥/模型、OCR 来源、离线语言、本地 URL、强制横排）。验证：typecheck/build
-   通过；纯逻辑 12 组、Chrome 159 HTTPS 跨域图片 fixture 42 项、OCR+Options/Popup/FloatingBall UI 24 项、默认站点/大根字号悬浮球回归 12 项，
+   通过；纯逻辑 13 组、Chrome 159 HTTPS 跨域图片 fixture 42 项、OCR+Options/Popup/FloatingBall UI 24 项、默认站点/大根字号悬浮球回归 12 项，
    详见 `docs/VERIFICATION-stage-6.md`。已知边界：Tesseract 对复杂竖排漫画质量有限（推荐 Vision）；本地后端需遵循约定协议；
    `object-fit: contain/cover` 对齐未适配；图片翻译结果未持久化缓存。
 
@@ -186,4 +190,4 @@ npm run dev         # WXT 开发模式，热重载并启动 Chrome
 | 阶段 3 | 已完成 | 正文提取/站点规则/IO 懒加载/MutationObserver/双语渲染/主题/Alt+A/Alt+W 强制整页/修饰键悬停单段/悬浮球拖动均已完成并验证 |
 | 阶段 4 | 已完成 | PDF.js 阅读器/左右对照（左原文、右原位译文页）+原位叠加/双向定位/纯译文单语原位 PDF 导出/模式 B 预留均已落地并验证 |
 | 阶段 5 | 已完成 | MAIN world 轨道/字幕拦截、ASR 断句与 DeepSeek 25 句字幕语境、时间轴回填、Shadow DOM 双语字幕层/拖动、控制栏「译」菜单、SRT/VTT/ASS/TXT 导出、Popup 下载卡片、Options 样式分区均已落地；验证见 `docs/VERIFICATION-stage-5.md`（v0.3.0） |
-| 阶段 6 | 已完成 | 图片/漫画翻译：Background 取图+Vision/本地 OCR 双管线+Tesseract offline offscreen、Canvas 擦除重排、悬停/右键/漫画懒加载/原图对比、Popup/Options/FloatingBall 入口全部落地；验证见 `docs/VERIFICATION-stage-6.md`（v0.4.2） |
+| 阶段 6 | 已完成 | 图片/漫画翻译：Background 取图+Vision/本地 OCR 双管线+Tesseract offline offscreen、Canvas 擦除重排、悬停/右键/漫画懒加载/原图对比、Popup/Options/FloatingBall 入口全部落地；验证见 `docs/VERIFICATION-stage-6.md`（v0.4.3） |

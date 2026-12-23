@@ -5,12 +5,12 @@
 本地优先（local-first）、无账号、无遥测的 Manifest V3 浏览器扩展：网页双语对照、PDF 双语阅读器、YouTube 双语字幕与图片/漫画翻译。
 基于 **WXT + React 18 + TypeScript + Tailwind CSS** 构建，源代码以 [MIT License](./LICENSE) 开源发布。
 
-> 当前版本 **v0.4.2**。项目最初为个人自用，现已开源；功能与验证记录按阶段整理在 [`docs/`](./docs)。
+> 当前版本 **v0.4.3**。项目最初为个人自用，现已开源；功能与验证记录按阶段整理在 [`docs/`](./docs)。
 > 开发约束见 [`AGENTS.md`](./AGENTS.md)；完整分阶段需求为项目内部文档，不随公开仓库发布。
 
 ## 安装（普通用户）
 
-1. 前往 [GitHub Releases](../../releases/latest) 下载最新 `immersive-bilingual-translator-0.4.2-chrome.zip` 并解压
+1. 前往 [GitHub Releases](../../releases/latest) 下载最新 `immersive-bilingual-translator-0.4.3-chrome.zip` 并解压
    （解压后的目录根层应直接包含 `manifest.json`、`background.js` 与 `assets/`）。
 2. 打开 Chrome / Edge：Chrome 进入 `chrome://extensions` 并打开右上角「开发者模式」；Edge 进入 `edge://extensions`
    并打开左侧「开发人员模式」。
@@ -20,7 +20,7 @@
 
 > 本插件目前不以 Chrome Web Store 上架包形式分发，需要以未打包扩展方式手动加载。macOS / Windows / Linux 的 Chrome 与 Edge 均可使用。
 
-## 当前进度：所有阶段（1–6）已完成（v0.4.2）
+## 当前进度：所有阶段（1–6）已完成（v0.4.3）
 
 已经具备：
 
@@ -39,6 +39,8 @@
   `deepseek-flash`，官方 API 当前即指向 DeepSeek-V4.1-Flash-1214；也支持 `deepseek-v4-pro` 与旧别名
   `deepseek-v4-flash`）。Options 中每个引擎配置右上角都有真实的「测试连接与延迟」。
   DeepSeek 真实官方 API 翻译已由用户在本机实测可用（v0.2.1，2026-12-20）。
+  Google 免费接口（translate.googleapis.com 的免 Key 网页接口）会按出口 IP 限流：若出现 HTTP 429「Sorry...」页面，
+  插件会给出可读提示并建议切换网络/代理节点、使用 Google Cloud 官方 API Key，或改用 Microsoft / DeepSeek。
 - Background `EngineManager`：IndexedDB（Dexie）翻译缓存、可配置并发队列、429/5xx 指数退避重试、
   `AbortController` 取消、批量字符打包；DeepSeek 使用编号 XML 批量协议，格式异常自动逐段降级，
   25 段等长批量顺序保持验证通过。
@@ -47,9 +49,9 @@
   站点规则；`IntersectionObserver` 视口上下 1 屏懒加载；`MutationObserver` 监听动态内容。
   译文 `<font class="my-immersive-trans">` 紧随原文（列表项/表格单元格内追加），支持
   muted / bar / underline / highlight / blur 主题、自定义颜色字号、双语/仅译文切换。
-  **默认不自动翻译任何网站（v0.4.2 起）**：首次访问时不发送翻译请求、不显示译文；需要在悬浮球面板或 Popup 中打开
-  「双语翻译 / 在当前网站启用翻译」开关，插件会把当前 hostname 加入白名单后才开始翻译。升级时旧版默认的
-  「黑名单 + 空列表」会自动迁移为白名单空列表；已有非空网站规则保持不变。
+  **默认不自动翻译任何网站（v0.4.3 起）**：首次访问时不发送翻译请求、不显示译文；需要在悬浮球面板或 Popup 中打开
+  「双语翻译 / 在当前网站启用翻译」开关，插件会把当前 hostname 加入白名单后才开始翻译。升级时所有旧版「黑名单」配置
+  （包括带自定义排除项的黑名单）都会统一迁移为「白名单 + 空列表」——旧排除项不会反向变成允许项；已经是白名单的配置保持不变。
   注入宿主页面的悬浮球与控制面板不依赖宿主 `<html>` 的 rem 根字号（构建时统一换算为 px）：
   即使网站把根字号设为 100px，悬浮球仍保持 48×48、控制面板保持 318px 宽。
 - 网页快捷键：`Alt+A` 切换双语/原文，`Alt+W` 强制整页（忽略正文根节点/站点白名单整页扫描，

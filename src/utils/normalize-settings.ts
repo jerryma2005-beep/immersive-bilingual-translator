@@ -102,14 +102,12 @@ export function normalizeSettings(settings: Settings): Settings {
     .map(normalizeSiteRule)
     .filter((rule): rule is string => rule !== null);
   next.siteRules.list = [...new Set(rules)].slice(0, 2000);
-  // v1 的旧默认是“黑名单 + 空列表” = 所有网站自动翻译。升级到 v2 时改为白名单空列表，
-  // 避免更新后仍自动翻译所有网站；已有非空黑名单或已选择白名单的用户保持原配置。
-  if (
-    previousVersion < 2 &&
-    next.siteRules.mode === 'blacklist' &&
-    next.siteRules.list.length === 0
-  ) {
+  // v1/v2 的旧默认是“黑名单”（空列表=全部自动翻译）；部分老用户的黑名单可能还有自定义条目。
+  // v0.4.3 起统一迁移为“白名单 + 空列表”，确保更新后首次访问任何网站都不再自动翻译。
+  // 旧黑名单条目是“排除”语义，不能直接搬进白名单作为“允许”项，因此迁移时清空；白名单用户保持原配置。
+  if (previousVersion < 3 && next.siteRules.mode === 'blacklist') {
     next.siteRules.mode = 'whitelist';
+    next.siteRules.list = [];
   }
 
   if (!isImagePipeline(next.image.pipeline)) {

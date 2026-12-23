@@ -21,7 +21,7 @@ export const DEFAULT_SYSTEM_PROMPT = [
 
 /** chrome.storage.local 中尚未写入配置时的基线值。 */
 export const DEFAULT_SETTINGS: Settings = {
-  version: 2,
+  version: 3,
   displayMode: 'bilingual',
   translation: {
     engine: 'google',
