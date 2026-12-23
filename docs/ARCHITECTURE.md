@@ -1,4 +1,4 @@
-# 目录设计与架构说明（阶段 1–6，v0.4.1）
+# 目录设计与架构说明（阶段 1–6，v0.4.2）
 
 ## 1. 目标与边界
 
@@ -139,7 +139,10 @@ Popup / Options UI
   `deepseek-v4.1-flash-*`、`deepseek-chat`、`deepseek-reasoner` 在官方 Base URL 下自动迁移）、systemPrompt。
 - `style`: theme（muted/bar/underline/highlight/blur）、translationColor、fontSize。
 - `shortcuts`: toggleBilingual、toggleImageTranslation（默认 Alt+I）、translateFullPage、hoverTranslate。
-- `siteRules`: mode（blacklist/whitelist）、list（精确 host 或 `*.子域名`）。
+- `siteRules`: mode（blacklist/whitelist，默认 **whitelist**）、list（精确 host 或 `*.子域名`，默认空）。
+  首次访问任何网站默认不自动翻译；悬浮球面板或 Popup 的当前网站开关会把 host 写入白名单后启用。
+  `Settings.version=2`：`normalizeSettings` 将 v1 旧默认的 `blacklist + []`（自动翻译所有网站）迁移为 `whitelist + []`；
+  已有非空黑名单/白名单规则保持不变。
 - `pdf`: layoutMode（local/service）、localServiceUrl（默认 `http://127.0.0.1:7860`）。
   `normalizeSettings` 校验模式与 http/https 服务地址；Options 已有独立 PDF 分区。下载文件固定为纯译文单语原位排版，
   不再提供包含原始页面的双页导出选项。
@@ -207,6 +210,9 @@ snapshot 只含视频标题、轨道摘要、字幕时间轴与翻译进度，�
 - 宿主节点仅有 `<my-immersive-root>` 自定义元素；WXT 的 Shadow 内 `:host { all: initial !important }`
   会重置宿主继承样式，因此我们在 `content/style.css` 中写后续的 `:host { position: fixed !important; width: 0; height: 0; ... }`
   规则（在 Shadow Root 内提升优先级）把它固定为 0 尺寸、`pointer-events: none`，实际控件用 `pointer-events: auto`。
+- 注入的 Shadow DOM UI 不使用 `rem` 作为尺寸单位：`scripts/postcss-rem-to-px.cjs` 在构建时把 Tailwind/手写 CSS 中的 `rem`
+  换算为 px（1rem=16px），内联样式同样写 px。这样宿主 `<html>` 的根字号（例如 OPPO 站点的 100px）不会放大悬浮球
+  （稳定 48×48）或控制面板（稳定 318px）。扩展页面根字号本为 16px，换算不改变视觉。
 - 内容脚本 CSS（含 Tailwind preflight）只存在于 Shadow Root；当前构建不含 `@property` / `@font-face`，
   因此 WXT 不会向宿主 `<head>` 追加 document 级样式。
 - 页内译文节点为 `<font class="my-immersive-trans">`，主题/颜色/字号全部通过内联 style 施加，不注入全局样式表；
@@ -337,7 +343,7 @@ snapshot 只含视频标题、轨道摘要、字幕时间轴与翻译进度，�
   Popup `YoutubeDownloadCard`；Options `YoutubeSection` + `SubtitlePreview`。验证见 `docs/VERIFICATION-stage-5.md`。
   已知边界：真实 YouTube 在无头/无 PO Token 环境可能返回 200 空 timedtext（插件给出可读错误并恢复原生 CC）；
   同时存在人工与自动字幕的语言在页面 `setOption` 路径下通常由 YouTube 自行选择人工字幕，Background 直取路径可精确取轨道。
-- **阶段 6（已完成，v0.4.1）**：`entrypoints/offscreen/{index.html,main.ts}`；`entrypoints/background.ts` 注册图片右键菜单；
+- **阶段 6（已完成，v0.4.2）**：`entrypoints/offscreen/{index.html,main.ts}`；`entrypoints/background.ts` 注册图片右键菜单；
   `src/core/image/{geometry,vision,ocr-blocks,text-layout,renderer,overlay-layer,overlay-frame,overlay-hover,overlay-styles,manga-scanner,dom-targets,content-source,controller}.ts`；
   `src/background/{image-source,image-vision,image-local-ocr,image-service,image-menu,offscreen-ocr}.ts`；`src/types/image.ts`；
   `src/utils/messaging.ts`（offscreen 通道）；`public/tesseract/*`；Popup `MangaModeCard`；Options `ImageSection` + `ImagePipelineFields`；

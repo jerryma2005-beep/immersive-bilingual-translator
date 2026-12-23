@@ -21,7 +21,7 @@ export const DEFAULT_SYSTEM_PROMPT = [
 
 /** chrome.storage.local 中尚未写入配置时的基线值。 */
 export const DEFAULT_SETTINGS: Settings = {
-  version: 1,
+  version: 2,
   displayMode: 'bilingual',
   translation: {
     engine: 'google',
@@ -59,7 +59,8 @@ export const DEFAULT_SETTINGS: Settings = {
     hoverTranslate: 'Control',
   },
   siteRules: {
-    mode: 'blacklist',
+    // 默认不自动翻译任何网站：用户需要在 Popup 或悬浮球面板中显式启用当前网站（写入白名单）。
+    mode: 'whitelist',
     list: [],
   },
   pdf: {

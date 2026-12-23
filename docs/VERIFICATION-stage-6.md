@@ -212,3 +212,21 @@
 - **回归**：`npm run typecheck`、`npm run build` 通过；阶段 6 主流程测试新增 CDP `Log.entryAdded` 监听，
   断言未再捕获 `Canvas2D / willReadFrequently / getImageData` 警告，主流程 42 项通过；
   OCR + Options/Popup/FloatingBall 24 项、纯逻辑 11 组全部通过。
+
+## v0.4.2 默认不自动翻译 + 悬浮球 rem 隔离验证（2026-12-23）
+
+- **站点默认策略**：`DEFAULT_SETTINGS` 升至 `version: 2`，`siteRules` 默认由 `blacklist + []` 改为 `whitelist + []`；
+  `normalizeSettings` 将旧 v1 的默认配置（`blacklist + []`）一次性迁移为 `whitelist + []`，已有非空规则保持原样。
+  - Chrome fixture 实测（`fix-default-and-ball.mjs` 12 项）：全新配置 `version=2 / whitelist / list=[]`；打开普通 HTTPS 页面等待后
+    `.my-immersive-trans` 为 0、mock LLM 请求为 0（默认不自动翻译）；在悬浮球面板打开「双语翻译」开关后，
+    `siteRules.list` 写入当前 hostname，mock 收到请求并出现译文；更新引擎配置不会重置站点默认。
+  - 悬浮球面板在站点未启用时显示「此站点尚未启用翻译 · 打开右侧开关后在本站启用」，开关可点击；Popup 当前网站开关同样适用。
+    Options → 网站规则仍可手动切换黑名单/白名单。
+- **悬浮球巨大化**：根因是注入 Shadow DOM 的 Tailwind 使用 `rem`，而 rem 相对宿主页面 `<html>` 根字号；OPPO 站点把根字号设为
+  100px，导致 `h-12 w-12` 的 3rem 变成 300px。修复：新增 `scripts/postcss-rem-to-px.cjs` 与 `postcss.config.cjs` 插件链，
+  构建时把生成 CSS 中所有 rem 换算为 px（1rem=16px），并把控制面板内联 `calc(100vw - 2.5rem)` 改为 px；
+  `dist` 中 content-scripts/assets/chunks 已无残留 `<数字>rem`。
+  - Chrome fixture（页面 `document.documentElement.style.fontSize='100px'`）：悬浮球仍为 **48×48**、图标 21×21、右下边距 20px；
+    打开控制面板为 **318×451**（正常尺寸），可点击开关启用当前网站；启用翻译后关闭面板，悬浮球仍为 48×48。
+- **回归**：typecheck/build 通过；stage 6 纯逻辑 12 组（新增默认白名单/迁移断言）、主流程 42 项、OCR+Options/Popup/FloatingBall 24 项全部通过；
+  另回归阶段 5 主流程 65 项、Popup+Options UI 20 项、纯逻辑 12 组全部通过。

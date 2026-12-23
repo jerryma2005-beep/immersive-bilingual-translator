@@ -68,7 +68,7 @@ export function ControlPanel({
           ? `已翻译 ${progress.completed} 段`
           : '等待可视区域内容';
   const statusText = !siteAllowed
-    ? '此站点已在网站规则中停用'
+    ? '此站点尚未启用翻译 · 打开右侧开关后在本站启用'
     : paused
       ? '已暂停本页翻译'
       : progress.error
@@ -87,7 +87,7 @@ export function ControlPanel({
     <div
       role="dialog"
       aria-label="沉浸式翻译控制面板"
-      style={{ maxWidth: 'calc(100vw - 2.5rem)', ...panelStyle }}
+      style={{ maxWidth: 'calc(100vw - 40px)', ...panelStyle }}
       className="my-immersive-font pointer-events-auto fixed z-[2147483647] w-[318px] overflow-hidden rounded-2xl border border-white/70 bg-white/95 text-slate-900 shadow-float backdrop-blur-xl"
     >
       <div className="relative overflow-hidden bg-[#0e1320] px-4 pb-4 pt-3.5 text-white">
@@ -132,7 +132,6 @@ export function ControlPanel({
             </div>
             <Switch
               checked={siteAllowed && translationOn && !paused}
-              disabled={!siteAllowed}
               ariaLabel="切换双语或原文"
               onCheckedChange={onTranslationChange}
             />

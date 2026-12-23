@@ -5,12 +5,12 @@
 本地优先（local-first）、无账号、无遥测的 Manifest V3 浏览器扩展：网页双语对照、PDF 双语阅读器、YouTube 双语字幕与图片/漫画翻译。
 基于 **WXT + React 18 + TypeScript + Tailwind CSS** 构建，源代码以 [MIT License](./LICENSE) 开源发布。
 
-> 当前版本 **v0.4.1**。项目最初为个人自用，现已开源；功能与验证记录按阶段整理在 [`docs/`](./docs)。
+> 当前版本 **v0.4.2**。项目最初为个人自用，现已开源；功能与验证记录按阶段整理在 [`docs/`](./docs)。
 > 开发约束见 [`AGENTS.md`](./AGENTS.md)；完整分阶段需求为项目内部文档，不随公开仓库发布。
 
 ## 安装（普通用户）
 
-1. 前往 [GitHub Releases](../../releases/latest) 下载最新 `immersive-bilingual-translator-0.4.1-chrome.zip` 并解压
+1. 前往 [GitHub Releases](../../releases/latest) 下载最新 `immersive-bilingual-translator-0.4.2-chrome.zip` 并解压
    （解压后的目录根层应直接包含 `manifest.json`、`background.js` 与 `assets/`）。
 2. 打开 Chrome / Edge：Chrome 进入 `chrome://extensions` 并打开右上角「开发者模式」；Edge 进入 `edge://extensions`
    并打开左侧「开发人员模式」。
@@ -20,7 +20,7 @@
 
 > 本插件目前不以 Chrome Web Store 上架包形式分发，需要以未打包扩展方式手动加载。macOS / Windows / Linux 的 Chrome 与 Edge 均可使用。
 
-## 当前进度：所有阶段（1–6）已完成（v0.4.1）
+## 当前进度：所有阶段（1–6）已完成（v0.4.2）
 
 已经具备：
 
@@ -47,6 +47,11 @@
   站点规则；`IntersectionObserver` 视口上下 1 屏懒加载；`MutationObserver` 监听动态内容。
   译文 `<font class="my-immersive-trans">` 紧随原文（列表项/表格单元格内追加），支持
   muted / bar / underline / highlight / blur 主题、自定义颜色字号、双语/仅译文切换。
+  **默认不自动翻译任何网站（v0.4.2 起）**：首次访问时不发送翻译请求、不显示译文；需要在悬浮球面板或 Popup 中打开
+  「双语翻译 / 在当前网站启用翻译」开关，插件会把当前 hostname 加入白名单后才开始翻译。升级时旧版默认的
+  「黑名单 + 空列表」会自动迁移为白名单空列表；已有非空网站规则保持不变。
+  注入宿主页面的悬浮球与控制面板不依赖宿主 `<html>` 的 rem 根字号（构建时统一换算为 px）：
+  即使网站把根字号设为 100px，悬浮球仍保持 48×48、控制面板保持 318px 宽。
 - 网页快捷键：`Alt+A` 切换双语/原文，`Alt+W` 强制整页（忽略正文根节点/站点白名单整页扫描，
   再按一次恢复视口懒加载；控制面板也有「翻译整页」按钮），按住修饰键（默认 Control）悬停单段翻译
   （按住期间显示临时译文，松开/移出/失焦即清理并取消失效请求；与自动翻译去重、命中 IndexedDB 缓存）。

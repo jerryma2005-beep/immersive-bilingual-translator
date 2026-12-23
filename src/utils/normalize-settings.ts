@@ -40,7 +40,8 @@ function isOfficialDeepSeekBaseUrl(baseUrl: string): boolean {
 /** 对合并后的配置做边界/枚举校正；不读写存储，是纯函数。 */
 export function normalizeSettings(settings: Settings): Settings {
   const next = settings;
-  next.version = 1;
+  const previousVersion = next.version;
+  next.version = DEFAULT_SETTINGS.version;
 
   if (!isEngineId(next.translation.engine)) {
     next.translation.engine = DEFAULT_SETTINGS.translation.engine;
@@ -101,6 +102,15 @@ export function normalizeSettings(settings: Settings): Settings {
     .map(normalizeSiteRule)
     .filter((rule): rule is string => rule !== null);
   next.siteRules.list = [...new Set(rules)].slice(0, 2000);
+  // v1 的旧默认是“黑名单 + 空列表” = 所有网站自动翻译。升级到 v2 时改为白名单空列表，
+  // 避免更新后仍自动翻译所有网站；已有非空黑名单或已选择白名单的用户保持原配置。
+  if (
+    previousVersion < 2 &&
+    next.siteRules.mode === 'blacklist' &&
+    next.siteRules.list.length === 0
+  ) {
+    next.siteRules.mode = 'whitelist';
+  }
 
   if (!isImagePipeline(next.image.pipeline)) {
     next.image.pipeline = DEFAULT_SETTINGS.image.pipeline;

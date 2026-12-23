@@ -9,7 +9,7 @@ import {
 } from '@/src/store/public-settings';
 import { usePageSessionStore } from '@/src/store/page-session';
 import { cn } from '@/src/utils/cn';
-import { isHostAllowed } from '@/src/utils/site';
+import { isHostAllowed, setHostEnabled } from '@/src/utils/site';
 import { ControlPanel } from './components/ControlPanel';
 import { useDraggableFab } from './hooks/useDraggableFab';
 
@@ -122,6 +122,24 @@ export function FloatingBall({ controller, onTranslateImages }: FloatingBallProp
     });
   };
 
+  const handleTranslationChange = (next: boolean) => {
+    if (!next) {
+      setPaused(false);
+      setEnabled(false);
+      return;
+    }
+    if (!siteAllowed && settings) {
+      // 默认白名单为空：首次在某个网站打开双语翻译时，把当前 hostname 加入允许列表。
+      void update({
+        siteRules: setHostEnabled(settings.siteRules, hostname, true),
+      }).then((ok) => {
+        if (!ok) notify('启用当前网站翻译失败，请稍后重试');
+      });
+    }
+    setPaused(false);
+    setEnabled(true);
+  };
+
   const loading = progress.loading > 0;
   const dotClass = !siteAllowed
     ? 'bg-slate-300'
@@ -177,10 +195,7 @@ export function FloatingBall({ controller, onTranslateImages }: FloatingBallProp
           error={status === 'error' ? error : progress.error}
           panelStyle={panelStyle}
           onClose={() => setOpen(false)}
-          onTranslationChange={(on) => {
-            setPaused(false);
-            setEnabled(on);
-          }}
+          onTranslationChange={handleTranslationChange}
           onTogglePause={() => setPaused(!paused)}
           onToggleFullPage={toggleForceFullPage}
           onEngineChange={handleEngineChange}
