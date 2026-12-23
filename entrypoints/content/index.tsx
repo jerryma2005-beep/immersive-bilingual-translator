@@ -1,35 +1,30 @@
-import { createRoot } from 'react-dom/client';
 import { defineContentScript } from 'wxt/utils/define-content-script';
-import { createShadowRootUi } from 'wxt/utils/content-script-ui/shadow-root';
 import { TranslationController } from '@/src/core/dom/TranslationController';
 import { PageShortcutController } from '@/src/core/dom/PageShortcutController';
 import { HoverTranslationController } from '@/src/core/dom/HoverTranslationController';
 import { YouTubeSubtitleController } from '@/src/core/youtube/controller';
 import { isYouTubeHost } from '@/src/core/youtube/url';
 import { ImageTranslationController } from '@/src/core/image/controller';
-import { usePublicSettingsStore } from '@/src/store/public-settings';
+import { subscribePublicSettings, usePublicSettingsStore } from '@/src/store/public-settings';
+import { usePageSessionStore } from '@/src/store/page-session';
+import type { PageTranslationState, PublicSettings } from '@/src/types';
 import { onTabRequest } from '@/src/utils/messaging';
-import { FloatingBall } from './FloatingBall';
-import './style.css';
 
-const ISOLATED_EVENTS = [
-  'click',
-  'dblclick',
-  'mousedown',
-  'mouseup',
-  'pointerdown',
-  'pointerup',
-  'keydown',
-  'keyup',
-  'keypress',
-  'wheel',
-  'touchstart',
-  'touchend',
-];
+function pageState(controller: TranslationController): PageTranslationState {
+  const progress = controller.snapshot();
+  const session = usePageSessionStore.getState();
+  return {
+    enabled: session.enabled,
+    fullPage: session.forceFullPage,
+    completed: progress.completed,
+    loading: progress.loading,
+    failed: progress.failed,
+    error: progress.error,
+  };
+}
 
 export default defineContentScript({
   matches: ['<all_urls>'],
-  cssInjectionMode: 'ui',
   runAt: 'document_idle',
   async main(ctx) {
     const controller = new TranslationController();
@@ -43,6 +38,7 @@ export default defineContentScript({
     let images: ImageTranslationController | null = null;
     let disposeYouTubeTab: (() => void) | null = null;
     let disposeImageTab: (() => void) | null = null;
+    let disposeImagePage: (() => void) | null = null;
 
     if (isYouTubeHost(window.location.hostname)) {
       const youtubeController = new YouTubeSubtitleController({
@@ -62,54 +58,80 @@ export default defineContentScript({
       disposeImageTab = onTabRequest('image/translate-src', ({ srcUrl }) => ({
         handled: imageController.translateBySrc(srcUrl),
       }));
+      disposeImagePage = onTabRequest('image/translate-page', () => ({
+        count: imageController.translatePageImages(),
+      }));
     }
 
-    let unsubscribeSettings: (() => void) | null = null;
-    if (youtube || images) {
-      void usePublicSettingsStore.getState().hydrate();
-      let lastSettings = usePublicSettingsStore.getState().settings;
-      youtube?.setSettings(lastSettings);
-      images?.setSettings(lastSettings);
-      unsubscribeSettings = usePublicSettingsStore.subscribe((state) => {
-        if (state.settings === lastSettings) return;
-        lastSettings = state.settings;
-        youtube?.setSettings(state.settings);
-        images?.setSettings(state.settings);
-      });
-    }
+    const applySettings = (settings: PublicSettings | null): void => {
+      if (settings) controller.updateSettings(settings);
+      youtube?.setSettings(settings);
+      images?.setSettings(settings);
+    };
+    const syncSession = (): void => {
+      const settings = usePublicSettingsStore.getState().settings;
+      const session = usePageSessionStore.getState();
+      controller.setFullPage(session.forceFullPage);
+      if (settings) controller.setActive(session.enabled);
+      controller.setPaused(session.paused);
+    };
+
+    let lastSettings = usePublicSettingsStore.getState().settings;
+    let lastSession = usePageSessionStore.getState();
+    applySettings(lastSettings);
+    const unsubscribeSettings = usePublicSettingsStore.subscribe((state) => {
+      if (state.settings === lastSettings) return;
+      lastSettings = state.settings;
+      applySettings(lastSettings);
+      syncSession();
+    });
+    const unsubscribeSession = usePageSessionStore.subscribe((state) => {
+      if (
+        state.enabled === lastSession.enabled &&
+        state.paused === lastSession.paused &&
+        state.forceFullPage === lastSession.forceFullPage
+      ) {
+        return;
+      }
+      lastSession = state;
+      syncSession();
+    });
+    // 设置广播订阅原先由 FloatingBall 的 effect 建立；移除悬浮球后必须在这里显式订阅。
+    const unsubscribePublic = subscribePublicSettings();
+    // 网页翻译默认关闭（page-session.enabled=false）；无需任何页面悬浮 UI，仅手动开启当前页面会话。
+    void usePublicSettingsStore.getState().hydrate();
+
+    const setPageEnabled = (enabled: boolean): PageTranslationState => {
+      const session = usePageSessionStore.getState();
+      session.setPaused(false);
+      session.setEnabled(enabled);
+      return pageState(controller);
+    };
+    const disposePageState = onTabRequest('translation/get-page-state', () =>
+      pageState(controller),
+    );
+    const disposePageEnabled = onTabRequest('translation/set-page-enabled', ({ enabled }) =>
+      setPageEnabled(enabled),
+    );
+    const disposePageToggle = onTabRequest('translation/toggle-page', () =>
+      setPageEnabled(!usePageSessionStore.getState().enabled),
+    );
 
     ctx.onInvalidated(() => {
+      disposePageState();
+      disposePageEnabled();
+      disposePageToggle();
       disposeYouTubeTab?.();
       disposeImageTab?.();
-      unsubscribeSettings?.();
+      disposeImagePage?.();
+      unsubscribePublic();
+      unsubscribeSettings();
+      unsubscribeSession();
       youtube?.dispose();
       images?.dispose();
       hover.dispose();
       shortcuts.dispose();
       controller.dispose();
     });
-    const ui = await createShadowRootUi(ctx, {
-      name: 'my-immersive-root',
-      position: 'inline',
-      anchor: 'body',
-      isolateEvents: ISOLATED_EVENTS,
-      onMount(container) {
-        const root = createRoot(container);
-        root.render(
-          <FloatingBall
-            controller={controller}
-            onTranslateImages={() => images?.translatePageImages() ?? 0}
-          />,
-        );
-        return root;
-      },
-      onRemove(root) {
-        root?.unmount();
-      },
-    });
-
-    // 宿主节点的 0 尺寸/固定定位/事件穿透规则写在 style.css 的 :host 中。
-    // 它必须位于 Shadow Root 内才能压过 WXT 的 `:host { all: initial !important }`。
-    ui.mount();
   },
 });

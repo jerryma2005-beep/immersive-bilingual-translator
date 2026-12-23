@@ -1,4 +1,4 @@
-# 目录设计与架构说明（阶段 1–6，v0.5.0）
+# 目录设计与架构说明（阶段 1–6，v0.6.0）
 
 ## 1. 目标与边界
 
@@ -8,7 +8,7 @@
 - 阶段 4 已完成：独立 PDF.js 双语阅读器、模式 A 本地排版翻译/导出，以及模式 B 的配置与接口适配层预留。
 - 阶段 5 已完成：YouTube 双语字幕（MAIN world 轨道/网络桥接、ASR 断句与 DeepSeek 25 句字幕语境、时间轴回填、
   Shadow DOM 字幕层/拖拽、控制栏「译」菜单、Popup 下载卡片、Options 样式分区）。
-- 阶段 6 已完成：图片与漫画翻译（悬停/右键/批量入口、漫画模式懒加载+预取下一张、Background 图片取件、Vision / 本地 OCR 双管线 + Tesseract.js 离线 offscreen、三引擎翻译、Canvas 擦除与自适应重排、Shadow DOM 覆盖层、Popup/Options/FloatingBall 接线）。
+- 阶段 6 已完成：图片与漫画翻译（悬停/右键/批量入口、漫画模式懒加载+预取下一张、Background 图片取件、Vision / 本地 OCR 双管线 + Tesseract.js 离线 offscreen、三引擎翻译、Canvas 擦除与自适应重排、Shadow DOM 覆盖层、Popup/Options/右键菜单接线；v0.6.0 移除悬浮球，由 Popup、页面右键菜单与快捷键手动开启当前页翻译）。
 - 只有 Background 发外部翻译/在线 PDF/YouTube timedtext/图片/OCR 后端请求；Content Script / 扩展页面通过强类型消息请求 Background。
   Tesseract.js 在 Background 管理的 Chrome offscreen 文档中离线运行（不联网）。
 
@@ -36,12 +36,7 @@
 ├── entrypoints/
 │   ├── background.ts                 # Service Worker 入口，同步注册路由
 │   ├── content/
-│   │   ├── index.tsx                 # defineContentScript + Shadow Root 挂载 + YouTube 控制器接线
-│   │   ├── FloatingBall.tsx          # 悬浮球状态与交互
-│   │   ├── style.css
-│   │   └── components/
-│   │       ├── ControlPanel.tsx
-│   │       └── EngineSwitch.tsx
+│   │   └── index.tsx                 # defineContentScript：页面会话运行时 + 设置广播 + tab 消息（无悬浮球/无 React UI）
 │   ├── youtube-main.content.ts       # 【阶段 5】MAIN world：轨道读取 + fetch/XHR timedtext 旁路
 │   ├── offscreen/{index.html,main.ts} # 【阶段 6】offscreen Tesseract.js OCR（Background 创建）
 │   ├── popup/
@@ -142,7 +137,8 @@ Popup / Options UI
   远程/用户站点黑白名单代码（`src/utils/site.ts`、`HostListEditor`、`SitesSection`、`SiteToggleCard`）全部删除。
   `Settings.version=5`；旧存储的 `siteRules` 在 `mergeWithBase` 时因基准不再包含该键而被自动丢弃。
   **网页翻译默认关闭、只由用户在内容脚本内存中手动开启**：`usePageSessionStore.enabled` 默认 `false`，
-  每次页面加载/刷新重置；通过悬浮球面板「双语翻译」开关或 `Alt+A`（`Alt+W` 整页）开启，不写配置、不按 hostname 记忆。
+  每次页面加载/刷新重置；通过 Popup 的「翻译当前页 / 恢复原文」按钮、网页空白处右键菜单「翻译此页面 / 恢复原文」，
+  或 `Alt+A`（`Alt+W` 整页）开启，不写配置、不按 hostname 记忆。v0.6.0 已移除悬浮球/控制面板/拖动 hook 与 `content/style.css`。
   对 `version < 4` 的配置一次性将 `youtube.bilingualSubtitles` 设为 `false`（v0.4.4 起默认关闭 YouTube 双语字幕）。
 - `pdf`: layoutMode（local/service）、localServiceUrl（默认 `http://127.0.0.1:7860`）。
   `normalizeSettings` 校验模式与 http/https 服务地址；Options 已有独立 PDF 分区。下载文件固定为纯译文单语原位排版，
@@ -199,23 +195,23 @@ Content Script 用它绘制 Canvas，不受原图 CORS 影响。管线 A 发出�
 PaddleOCR / manga-image-translator 等本地服务只需加一层遵循该 JSON 的适配器。
 
 **标签页点对点协议（Background/Popup → Content Script）**：`TabMessageMap` 定义 `youtube/get-snapshot` →
-`YoutubeSubtitleSnapshot | null` 与 `image/translate-src` `{ srcUrl }` → `{ handled }`；信封为
-`{ channel: 'tab-request', type, payload }`，由 `messaging.ts` 的 `sendTabMessage` / `onTabRequest` 封装。
-snapshot 只含视频标题、轨道摘要、字幕时间轴与翻译进度，不含带签名的 `baseUrl`。Popup 只在当前活动标签页是 YouTube 时显示字幕卡片；
-右键菜单点击（Background `contextMenus.onClicked`）通过 `image/translate-src` 让当前页 Content Script 按 src 定位 `<img>` 并翻译。
+`YoutubeSubtitleSnapshot | null`、`image/translate-src` `{ srcUrl }` → `{ handled }`、`image/translate-page` `null` → `{ count }`、
+`translation/get-page-state` `null` → `PageTranslationState`、`translation/set-page-enabled` `{ enabled }` → `PageTranslationState`、
+`translation/toggle-page` `null` → `PageTranslationState`；信封为 `{ channel: 'tab-request', type, payload }`，由 `messaging.ts` 的
+`sendTabMessage` / `onTabRequest` 封装。snapshot 只含视频标题、轨道摘要、字幕时间轴与翻译进度，不含带签名的 `baseUrl`。
+Popup 只在当前活动标签页是 YouTube 时显示字幕卡片；对普通 http/https 页面显示 `PageTranslationCard`：轮询 `get-page-state`，
+点击「翻译当前页 / 恢复原文」发送 `set-page-enabled`。Background `contextMenus.onClicked` 处理图片菜单（`image/translate-src`）
+与网页菜单 `翻译此页面 / 恢复原文`（`translation/toggle-page`）。这些会话消息仅改内容脚本内存的 `usePageSessionStore`，不写配置/站点名单。
 
 ## 6. 样式隔离
 
-- Content Script 设置 `cssInjectionMode: 'ui'`，通过 `createShadowRootUi` 把 React 悬浮球挂载到 Shadow Root。
-- WXT 的 `isolateEvents` 把 `click / pointer / wheel / touch / key` 等事件在 Shadow Root 边界截断，不触发宿主快捷键。
-- 宿主节点仅有 `<my-immersive-root>` 自定义元素；WXT 的 Shadow 内 `:host { all: initial !important }`
-  会重置宿主继承样式，因此我们在 `content/style.css` 中写后续的 `:host { position: fixed !important; width: 0; height: 0; ... }`
-  规则（在 Shadow Root 内提升优先级）把它固定为 0 尺寸、`pointer-events: none`，实际控件用 `pointer-events: auto`。
-- 注入的 Shadow DOM UI 不使用 `rem` 作为尺寸单位：`scripts/postcss-rem-to-px.cjs` 在构建时把 Tailwind/手写 CSS 中的 `rem`
-  换算为 px（1rem=16px），内联样式同样写 px。这样宿主 `<html>` 的根字号（例如 OPPO 站点的 100px）不会放大悬浮球
-  （稳定 48×48）或控制面板（稳定 318px）。扩展页面根字号本为 16px，换算不改变视觉。
-- 内容脚本 CSS（含 Tailwind preflight）只存在于 Shadow Root；当前构建不含 `@property` / `@font-face`，
-  因此 WXT 不会向宿主 `<head>` 追加 document 级样式。
+- 普通网页正文翻译不再注入任何常驻 UI：v0.6.0 移除了 WXT `createShadowRootUi` 悬浮球/控制面板与 `content/style.css`，
+  Content Script 仅在内存中运行页面会话（`usePageSessionStore` 默认 `enabled=false`），无 `my-immersive-root` 宿主节点。
+- 注入的图片/漫画 UI 使用独立 Shadow DOM `<my-immersive-image-ui>`（见下）；YouTube 字幕/控制菜单也各自使用 Shadow DOM，
+  参见后文。
+- 构建时 `scripts/postcss-rem-to-px.cjs` 把扩展页面 Tailwind/手写 CSS 的 `rem` 换算为 px（1rem=16px），
+  避免宿主 `<html>` 根字号影响任何仍注入页面的样式；扩展页面根字号本为 16px，换算不改变视觉。
+- 扩展页面 CSS（含 Tailwind preflight）只供 popup/options/pdf-viewer 使用；内容脚本不再引入全局/Shadow Tailwind。
 - 页内译文节点为 `<font class="my-immersive-trans">`，主题/颜色/字号全部通过内联 style 施加，不注入全局样式表；
   原文节点不被替换或改写（仅「仅译文」模式临时设置 display:none，可恢复）。
 - 图片/漫画 UI 使用单一 Shadow DOM 层 `<my-immersive-image-ui>`（`position:fixed; inset:0; pointer-events:none`）：
@@ -248,11 +244,11 @@ snapshot 只含视频标题、轨道摘要、字幕时间轴与翻译进度，�
   （本地排版/服务模式、服务地址；说明下载为纯译文单语原位 PDF）、YouTube 字幕（开关、主副顺序、字号、原/译颜色、
   背景遮罩、垂直位置与实时预览）、图片与漫画（管线 A Vision / 管线 B 本地 OCR，Vision Base URL/Model/API Key，
   OCR backend 内置 Tesseract.js/本地 HTTP、离线语言 eng/jpn/kor、本地服务 URL、漫画译文强制横排）。
-- **Popup**：手动翻译提示、引擎、显示模式、完整设置，以及「用 PDF 阅读器接管当前页」入口
+- **Popup**：页面翻译卡片（`PageTranslationCard`：读取当前页会话状态并手动「翻译当前页 / 恢复原文」）、引擎、显示模式、完整设置，以及「用 PDF 阅读器接管当前页」入口
   （http/https 当前标签页 URL 自动传给阅读器；非 PDF 由 Background `pdf/fetch` 拒绝）。
-- **Content 悬浮球**：可拖动圆形按钮（Pointer Capture，面板随位置在视口内重定位）+ 控制面板；
-  双语/原文（`Alt+A` 同步）、暂停/继续、引擎切换（立即重译）、整页模式按钮（`Alt+W` 同步）、
-  图片入口、漫画模式开关。
+- **Content 页面运行时（v0.6.0 起无悬浮球）**：`entrypoints/content/index.tsx` 只负责 `TranslationController`/YouTube/图片控制器接线、
+  公共设置广播订阅与内容页会话同步；不挂载任何 React/DOM 常驻 UI。`usePageSessionStore.enabled` 默认 false；
+  Popup 的「翻译当前页」/右键「翻译此页面」/`Alt+A`/`Alt+W` 修改会话状态后即时 `setActive`/`setFullPage`。
 - **正文翻译**：`extractBlocks` 只读提取 → `TranslationController` 批次（每批 ≤20 段）→
   Background `EngineManager`（字符上限打包/队列/重试/缓存）→ `item-view` 渲染；
   `IntersectionObserver(rootMargin: 100% 0px 100% 0px)` 懒加载；`MutationObserver` 260ms 防抖。
@@ -332,7 +328,7 @@ snapshot 只含视频标题、轨道摘要、字幕时间轴与翻译进度，�
   `src/core/cache/{db,translation-cache}.ts`；`src/background/translation-service.ts`；Options `EngineTestButton`。
 - **阶段 3（已完成）**：`src/core/dom/{extractor,site-rules,renderer,item-view,TranslationPageWatcher,TranslationController,PageShortcutController,controller-types}.ts`；
   整页/悬停：`hover-target.ts`、`hover-modifiers.ts`、`HoverPreview.ts`、`HoverTranslationController.ts`；
-  悬浮球拖动 `entrypoints/content/hooks/useDraggableFab.ts`。已覆盖 `Alt+A`、`Alt+W`、修饰键悬停单段。
+  v0.6.0 已移除当时的悬浮球拖动 UI（`useDraggableFab.ts`）；仍覆盖 `Alt+A`、`Alt+W`、修饰键悬停单段。
 - **阶段 4（已完成）**：`entrypoints/pdf-viewer/{App.tsx,components/,hooks/,lib/}`；
   `src/core/pdf/{extract-lines,paragraph-geometry,paragraphs,line-rules,document-model,pdfjs,translate-paragraphs,text-layout,font,export-pdf,hit-test,local-translator,service-translator,create-translator}.ts`；
   `src/types/pdf.ts`；`src/background/pdf-fetch.ts`；Options `PdfSection`；Popup PDF 入口。
@@ -344,11 +340,12 @@ snapshot 只含视频标题、轨道摘要、字幕时间轴与翻译进度，�
   Popup `YoutubeDownloadCard`；Options `YoutubeSection` + `SubtitlePreview`。验证见 `docs/VERIFICATION-stage-5.md`。
   已知边界：真实 YouTube 在无头/无 PO Token 环境可能返回 200 空 timedtext（插件给出可读错误并恢复原生 CC）；
   同时存在人工与自动字幕的语言在页面 `setOption` 路径下通常由 YouTube 自行选择人工字幕，Background 直取路径可精确取轨道。
-- **阶段 6（已完成，v0.5.0）**：`entrypoints/offscreen/{index.html,main.ts}`；`entrypoints/background.ts` 注册图片右键菜单；
+- **阶段 6（已完成，v0.6.0）**：`entrypoints/offscreen/{index.html,main.ts}`；`entrypoints/background.ts` 注册图片右键菜单；
   `src/core/image/{geometry,vision,ocr-blocks,text-layout,renderer,overlay-layer,overlay-frame,overlay-hover,overlay-styles,manga-scanner,dom-targets,content-source,controller}.ts`；
   `src/background/{image-source,image-vision,image-local-ocr,image-service,image-menu,offscreen-ocr}.ts`；`src/types/image.ts`；
   `src/utils/messaging.ts`（offscreen 通道）；`public/tesseract/*`；Popup `MangaModeCard`；Options `ImageSection` + `ImagePipelineFields`；
-  `entrypoints/content/{index.tsx,FloatingBall.tsx}` 接线。验证见 `docs/VERIFICATION-stage-6.md`。
+  `entrypoints/content/index.tsx` 运行时接线（无悬浮球，v0.6.0）；右键菜单模块 `image-menu.ts` 同时注册图片与当前页面菜单。
+  验证见 `docs/VERIFICATION-stage-6.md`。
   已知边界：Tesseract 复杂竖排漫画 OCR 质量有限（推荐 Vision 或本地专用后端）；本地 OCR 后端需符合 JSON 契约；
   覆盖层按 `<img>` 渲染盒对齐，`object-fit: contain/cover` 的留白/裁切未映射；图片翻译结果未持久化缓存；
   Vision 直接发送原始 data URL（≤10 MB），需模型支持 OpenAI vision `image_url`。

@@ -76,8 +76,8 @@
 
 ### 3.5 样式隔离与 DOM 安全
 
-- 所有注入到宿主页面的 UI（悬浮球、面板、字幕层、图片按钮等）必须挂载在 **Shadow DOM** 中。
-- 不得向宿主页面 `<head>` 注入全局 Tailwind/Preflight；内容脚本样式使用 `cssInjectionMode: 'ui'`。
+- 所有注入到宿主页面的 UI（字幕层、图片按钮/Canvas 覆盖层等）必须挂载在 **Shadow DOM** 中；普通网页正文翻译不注入任何常驻 UI。
+- 不得向宿主页面 `<head>` 注入全局 Tailwind/Preflight；内容脚本不得再挂载 WXT UI 或导入全局内容 CSS（悬浮球已移除），现有注入 UI 全部使用 Shadow DOM 静态 CSS/内联样式。
 - 页内译文节点统一使用 `my-immersive-trans` 前缀/类名，可无损移除/隐藏；不得破坏原链接、事件与布局。
 - 过滤 `code, pre, kbd, script, style, svg, math, .katex, .MathJax, textarea, input, [contenteditable="true"]` 等区域。
 - Shadow DOM 内的交互事件要阻止向宿主页面冒泡，避免触发宿主快捷键。
@@ -85,10 +85,12 @@
   构建时 PostCSS 将生成 CSS 中的 `rem` 统一换算为 px（1rem=16px），内联样式/JS 尺寸也使用 px。
 - 网页翻译默认关闭且不记录任何网站名单（v0.5.0 起）：删除用户侧 `siteRules` 类型/配置/公开补丁/Options「网站规则」分区/
   Popup 当前网站开关与 `src/utils/site.ts`；`Settings.version=5`，旧存储里的 `siteRules` 在 merge 时自动丢弃。
-  页面翻译开关只存在于内容脚本内存 `usePageSessionStore`（`enabled` 默认 `false`，每次页面加载/刷新重置），
-  用户通过悬浮球面板「双语翻译」开关或 `Alt+A`（`Alt+W` 整页）手动开启当前页面；不得再引入持久化的
-  网站黑白名单或按 hostname 自动启用翻译的逻辑。注意与 `src/core/dom/site-rules.ts` 区分：后者是提取 DOM 的
-  站点特定规则，不是用户网站黑名单，需保留。
+  页面翻译开关只存在于内容脚本内存 `usePageSessionStore`（`enabled` 默认 `false`，每次页面加载/刷新重置）。
+  **v0.6.0 起移除悬浮球与控制面板**（`FloatingBall.tsx/ControlPanel.tsx/EngineSwitch.tsx/useDraggableFab.ts/content/style.css`）；
+  用户通过 Popup 的「翻译当前页 / 恢复原文」按钮（TabMessage `translation/get-page-state`/`set-page-enabled`）、
+  网页空白处右键菜单「翻译此页面 / 恢复原文」（`translation/toggle-page`）或 `Alt+A`（`Alt+W` 整页）手动开启当前页面。
+  不得再引入悬浮球、常驻页面 UI、持久化的网站黑白名单或按 hostname 自动启用翻译的逻辑。注意与
+  `src/core/dom/site-rules.ts` 区分：后者是提取 DOM 的站点特定规则，不是用户网站黑名单，需保留。
 - YouTube 双语字幕默认关闭（v0.4.4 起）：`youtube.bilingualSubtitles` 默认 `false`；只有用户在 Options →「YouTube 字幕」、
   Popup 字幕卡片或播放器「译」菜单显式开启后才读取字幕/翻译并显示字幕层。`normalizeSettings` 对 `version < 4`
   的配置一次性把 `bilingualSubtitles` 设为 `false`（旧版本默认 true，无法区分主动开启，因此升级后由用户重新选择）。
@@ -107,7 +109,7 @@
 ```text
 entrypoints/
   background.ts            # Service Worker 入口：注册路由/生命周期监听
-  content/                 # 内容脚本入口 + Shadow DOM React 悬浮球
+  content/                 # 内容脚本入口（页面会话运行时/消息接线；无悬浮球、无 React UI）
   popup/                   # 工具栏快捷弹窗
   options/                 # 完整设置页
   pdf-viewer/              # 阶段 4：内嵌 PDF.js 阅读器（已实现）
@@ -158,8 +160,8 @@ src/
    内容支持双语（原上译下/译上原下）/仅译文/仅原文，文件名 `标题_语言代码_双语|译文|原文.ext`；Popup 字幕卡片、
    Options「YouTube 字幕」分区与实时预览（v0.4.4 起双语字幕默认关闭，需用户在 Options/Popup/播放器「译」菜单显式开启）。验证：typecheck/build 通过；纯逻辑 12 组断言、Chrome 159 fixture
    65 项断言、Popup+Options 20 项断言、真实 YouTube 11 项冒烟断言，详见 `docs/VERIFICATION-stage-5.md`。
-6. **阶段 6（已完成，v0.5.0）**：图片与漫画翻译全链路——通用入口（Context Menu「翻译此图片」、>150×150 图片悬停「译」、
-   悬浮球「翻译本页图片」）、漫画模式（Popup/悬浮球开关、大尺寸图片 IntersectionObserver 懒加载 + 预取下一张、
+6. **阶段 6（已完成，v0.6.0）**：图片与漫画翻译全链路——通用入口（Context Menu「翻译此图片」、>150×150 图片悬停「译」、
+   右键/悬停图片与 Popup「翻译本页图片」按钮）、漫画模式（Popup 开关、大尺寸图片 IntersectionObserver 懒加载 + 预取下一张、
    MutationObserver/load 防抖重扫、Alt+I 原图/译图切换）；Background 图片取件（Referer、magic 校验、10 MB/20 秒上限、
    data URL 防 CORS/Canvas 污染）；管线 A OpenAI Vision 兼容（Vision 提示词/严格 JSON 数组解析/颜色与方向校验；
    visionBaseUrl/ApiKey/Model 留空回退 DeepSeek 配置）；管线 B 本地 OCR + 三引擎翻译（内置离线 Tesseract.js 7.0.0
@@ -167,8 +169,8 @@ src/
    Canvas 智能擦除（边缘内缘主背景色/均值）与自适应重绘（横/竖排自动判断或强制横排、二分最大字号、CJK 竖列、对比色+描边、
    最长边 2600px）；Shadow DOM 覆盖层精准跟随 `<img>`、原图悬停透视/关闭、错误/加载 pill；Popup「图片与漫画」卡片、
    Options「图片与漫画」分区（管线、Vision 端点/密钥/模型、OCR 来源、离线语言、本地 URL、强制横排）。验证：typecheck/build
-   通过；纯逻辑 13 组、Chrome 159 HTTPS 跨域图片 fixture 42 项、OCR+Options/Popup/FloatingBall UI 24 项、手动翻译/默认关闭 11 项、Popup 提示 3 项，
-   详见 `docs/VERIFICATION-stage-6.md`。已知边界：Tesseract 对复杂竖排漫画质量有限（推荐 Vision）；本地后端需遵循约定协议；
+   通过；纯逻辑 13 组、Chrome 159 HTTPS 跨域图片 fixture 42 项、OCR+Options/Popup 24 项、手动页面控制（Popup/右键/快捷键/无悬浮球）17 项、YouTube 默认关闭 7 项、
+   阶段 5 回归 65+20+12 项，详见 `docs/VERIFICATION-stage-6.md`。已知边界：Tesseract 对复杂竖排漫画质量有限（推荐 Vision）；本地后端需遵循约定协议；
    `object-fit: contain/cover` 对齐未适配；图片翻译结果未持久化缓存。
 
 每个阶段结束必须更新本文件的“阶段状态”，并完成至少：类型检查、生产构建、实机冒烟验证。
@@ -195,4 +197,4 @@ npm run dev         # WXT 开发模式，热重载并启动 Chrome
 | 阶段 3 | 已完成 | 正文提取/站点规则/IO 懒加载/MutationObserver/双语渲染/主题/Alt+A/Alt+W 强制整页/修饰键悬停单段/悬浮球拖动均已完成并验证 |
 | 阶段 4 | 已完成 | PDF.js 阅读器/左右对照（左原文、右原位译文页）+原位叠加/双向定位/纯译文单语原位 PDF 导出/模式 B 预留均已落地并验证 |
 | 阶段 5 | 已完成 | MAIN world 轨道/字幕拦截、ASR 断句与 DeepSeek 25 句字幕语境、时间轴回填、Shadow DOM 双语字幕层/拖动、控制栏「译」菜单、SRT/VTT/ASS/TXT 导出、Popup 下载卡片、Options 样式分区均已落地；验证见 `docs/VERIFICATION-stage-5.md`（v0.3.0） |
-| 阶段 6 | 已完成 | 图片/漫画翻译：Background 取图+Vision/本地 OCR 双管线+Tesseract offline offscreen、Canvas 擦除重排、悬停/右键/漫画懒加载/原图对比、Popup/Options/FloatingBall 入口全部落地；验证见 `docs/VERIFICATION-stage-6.md`（v0.5.0） |
+| 阶段 6 | 已完成 | 图片/漫画翻译：Background 取图+Vision/本地 OCR 双管线+Tesseract offline offscreen、Canvas 擦除重排、悬停/右键/漫画懒加载/原图对比、Popup/Options 入口全部落地；**v0.6.0 移除悬浮球**，网页翻译由 Popup 当前页按钮/右键菜单/快捷键手动开启；验证见 `docs/VERIFICATION-stage-6.md`（v0.6.0） |

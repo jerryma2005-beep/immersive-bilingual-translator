@@ -273,3 +273,20 @@
   `Alt+A` 同样可手动开启当前页翻译。另验证 Popup 显示「网页翻译默认关闭」提示、无当前网站开关/黑白名单文案、保留引擎/PDF/显示模式入口（3 项）。
 - 回归：typecheck/build 通过；stage 6 主流程 42 项、OCR+Options/Popup/FloatingBall 24 项、纯逻辑 13 组、
   YouTube 默认关闭 7 项；stage 5 主流程 65 项、Popup+Options UI 20 项、纯逻辑 12 组在显式开启字幕配置下全部通过。
+
+## v0.6.0 移除悬浮球：Popup 手动翻译 / 右键翻译页面（2026-12-23）
+
+- 按建议移除常驻网页 UI：删除 `entrypoints/content/{FloatingBall.tsx,style.css,components/,hooks/}`；
+  Content Script 改为无 UI 的页面运行时，仍订阅公共设置广播（`subscribePublicSettings`）并同步 `TranslationController` /
+  YouTube / 图片控制器；`usePageSessionStore.enabled` 默认 false。右键菜单新增「翻译此页面 / 恢复原文」，
+  Popup 新增 `PageTranslationCard`（读取 `translation/get-page-state`，每秒刷新进度；按钮发送
+  `translation/set-page-enabled` 在「翻译当前页 / 恢复原文」间切换）；`image/translate-page` 让 Popup 漫画卡片的
+  「翻译本页图片」按钮继续可用（原悬浮球入口）。
+- Chrome fixture 实测（`manual-page-controls.mjs` 17 项）：首访无 `my-immersive-root` 宿主/悬浮按钮、不翻译、无翻译请求；
+  真实 action popup 显示「网页翻译」卡片和「翻译当前页」按钮，写无站点开关/黑白名单；点击后当前页出现译文且
+  `settings` 对象完全不变（无 siteRules）；「恢复原文」关闭当前页会话；刷新同一站点默认再次关闭且无请求；
+  Background 同时注册页面/图片右键菜单，`translation/toggle-page` 页面消息可切换并渲染译文；`Alt+A` 可从默认关闭手动开启；
+  全过程无 `my-immersive-root` 注入，宿主 `<head>` style 数量不变，无未捕获异常/console error。
+- 回归：typecheck/build 通过；纯逻辑 13 组、手动翻译会话 17 项、阶段 6 图片主流程 42 项、OCR+Options/Popup/FloatingBall 24 项
+  （原悬浮球步骤改为 Popup「翻译本页图片」测试并断言不存在 `my-immersive-root`）、YouTube 默认关闭 7 项、阶段 5 主流程 65 项、
+  Popup+Options UI 20 项、阶段 5 纯逻辑 12 组全部通过。

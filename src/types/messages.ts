@@ -5,7 +5,7 @@ import type {
   Settings,
   SettingsPatch,
 } from './settings';
-import type { EngineTestResult, TranslationBatchResult } from './translation';
+import type { EngineTestResult, PageTranslationState, TranslationBatchResult } from './translation';
 import type { ImageTranslateResult } from './image';
 import type { YoutubeSubtitleSnapshot } from './youtube';
 
@@ -79,6 +79,17 @@ export interface TabMessageMap {
   'youtube/get-snapshot': { request: null; response: YoutubeSubtitleSnapshot | null };
   /** Background 右键菜单点击 → 当前标签页 Content Script 按图片 src 定位并触发翻译。 */
   'image/translate-src': { request: { srcUrl: string }; response: { handled: boolean } };
+  /** Popup 读取当前页面翻译会话状态（仅当前页面内存，不记录站点）。 */
+  'translation/get-page-state': { request: null; response: PageTranslationState };
+  /** Popup 手动开启/恢复当前页面的网页翻译。 */
+  'translation/set-page-enabled': {
+    request: { enabled: boolean };
+    response: PageTranslationState;
+  };
+  /** 网页空白处右键菜单「翻译此页面 / 恢复原文」触发。 */
+  'translation/toggle-page': { request: null; response: PageTranslationState };
+  /** Popup 的「翻译本页图片」按钮：批量加入当前页大尺寸图片。 */
+  'image/translate-page': { request: null; response: { count: number } };
 }
 
 export type TabMessageType = keyof TabMessageMap;

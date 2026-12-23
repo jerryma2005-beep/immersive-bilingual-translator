@@ -17,7 +17,7 @@ import {
 } from '@/src/store/public-settings';
 import { DisplayModePicker } from './components/DisplayModePicker';
 import { EngineSelector } from './components/EngineSelector';
-import { ManualTranslationNotice } from './components/ManualTranslationNotice';
+import { PageTranslationCard } from './components/PageTranslationCard';
 import { YoutubeDownloadCard } from './components/YoutubeDownloadCard';
 import { MangaModeCard } from './components/MangaModeCard';
 import { useActiveTab } from './hooks/useActiveTab';
@@ -108,7 +108,12 @@ export function App() {
     <div className="w-[380px] bg-[#f4f4ef] font-sans text-slate-900">
       <PopupHeader />
       <main className="space-y-3 px-4 pb-3 pt-3.5">
-        <ManualTranslationNotice shortcut={settings.shortcuts.toggleBilingual} />
+        <PageTranslationCard
+          tabId={tab.tabId}
+          hostname={tab.hostname}
+          supported={tab.supported}
+          loadingTab={tab.loading}
+        />
 
         <section className="rounded-2xl border border-slate-200/80 bg-white p-3.5 shadow-card">
           <div className="mb-2.5 flex items-center justify-between">
@@ -148,7 +153,7 @@ export function App() {
           <YoutubeDownloadCard tabId={tab.tabId} />
         ) : null}
 
-        {tab.supported ? <MangaModeCard /> : null}
+        {tab.supported && tab.tabId !== null ? <MangaModeCard tabId={tab.tabId} /> : null}
 
         <section className="rounded-2xl border border-slate-200/80 bg-white p-3.5 shadow-card">
           <div className="mb-2.5 flex items-center justify-between">

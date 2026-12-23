@@ -70,7 +70,7 @@ export async function sendTabMessage<K extends TabMessageType>(
   } catch (error) {
     throw new AppError(
       'NO_RESPONSE',
-      `无法连接当前标签页的字幕控制器：${getErrorMessage(error)}`,
+      `无法连接当前标签页的内容脚本（请刷新页面后重试）：${getErrorMessage(error)}`,
     );
   }
   if (!isMessageResponse(raw)) {

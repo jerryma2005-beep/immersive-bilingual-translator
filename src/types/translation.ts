@@ -41,3 +41,13 @@ export interface ITranslatorEngine {
   translateBatch(texts: string[], options: TranslateOptions): Promise<string[]>;
   testConnection?(signal?: AbortSignal): Promise<EngineTestResult>;
 }
+
+/** 当前标签页网页翻译的会话状态（仅内容脚本内存，不持久化；供 Popup 手动开关显示进度）。 */
+export interface PageTranslationState {
+  enabled: boolean;
+  fullPage: boolean;
+  completed: number;
+  loading: number;
+  failed: number;
+  error: string | null;
+}

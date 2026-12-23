@@ -22,9 +22,9 @@
 - `src/background/image-local-ocr.ts`：本地 HTTP OCR 后端适配器（Background POST `{localOcrUrl}/ocr` JSON，约定见 Options 提示与 `docs/ARCHITECTURE.md`）。
 - `src/background/image-service.ts`：`image/translate` 总管线（抓图→Vision 或 OCR→三引擎翻译）与 `image/cancel`；漫画模式对 OCR 管线使用 `purpose:'manga'`（DeepSeek 提示词在 `engines/DeepSeekPrompts.ts`）。
 - `src/background/image-menu.ts`：`contextMenus` 注册「翻译此图片」（onInstalled/onStartup），点击后通过 `TabMessageMap['image/translate-src']` 通知当前页内容脚本。
-- `entrypoints/content/index.tsx`：所有 http/https 页面创建 ImageTranslationController、订阅 PublicSettings、注册 tab 请求；FloatingBall 面板「翻译本页图片」「漫画模式」与 Popup `MangaModeCard` 已接入真实设置和控制器。
+- `entrypoints/content/index.tsx`：所有 http/https 页面创建 ImageTranslationController、订阅 PublicSettings、注册 tab 请求；Popup `MangaModeCard`（漫画模式开关 + 「翻译本页图片」按钮，`image/translate-page`）与悬停「译」/右键「翻译此图片」入口已接入真实设置和控制器（v0.6.0 起无悬浮球）。
 - `entrypoints/options/sections/ImageSection.tsx` + `components/ImagePipelineFields.tsx`：Options「图片与漫画」分区（Vision / 本地 OCR、Tesseract 语言、本地服务地址、强制横排）。
 - `public/tesseract/`：离线 worker、core wasm wrapper（simd/relaxedsimd/lstm fallback）、eng/jpn/kor best_int 语言模型与许可；`manifest permissions` 增加 `contextMenus`、`offscreen`。
 - `src/types/image.ts`：文字块/bbox/OCR/offscreen 消息类型；`messages.ts` 登记 `image/translate`、`image/cancel` 与 tab `image/translate-src`；`messaging.ts` 增加 offscreen 内部类型化通道。
 
-验证记录：`docs/VERIFICATION-stage-6.md`（纯逻辑 + Chrome HTTPS fixture 全流程 + Tesseract 离线实测 + Popup/Options/FloatingBall UI）。
+验证记录：`docs/VERIFICATION-stage-6.md`（纯逻辑 + Chrome HTTPS fixture 全流程 + Tesseract 离线实测 + Popup/Options/右键页面菜单/无悬浮球页面控制）。

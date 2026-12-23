@@ -5,12 +5,12 @@
 本地优先（local-first）、无账号、无遥测的 Manifest V3 浏览器扩展：网页双语对照、PDF 双语阅读器、YouTube 双语字幕与图片/漫画翻译。
 基于 **WXT + React 18 + TypeScript + Tailwind CSS** 构建，源代码以 [MIT License](./LICENSE) 开源发布。
 
-> 当前版本 **v0.5.0**。项目最初为个人自用，现已开源；功能与验证记录按阶段整理在 [`docs/`](./docs)。
+> 当前版本 **v0.6.0**。项目最初为个人自用，现已开源；功能与验证记录按阶段整理在 [`docs/`](./docs)。
 > 开发约束见 [`AGENTS.md`](./AGENTS.md)；完整分阶段需求为项目内部文档，不随公开仓库发布。
 
 ## 安装（普通用户）
 
-1. 前往 [GitHub Releases](../../releases/latest) 下载最新 `immersive-bilingual-translator-0.5.0-chrome.zip` 并解压
+1. 前往 [GitHub Releases](../../releases/latest) 下载最新 `immersive-bilingual-translator-0.6.0-chrome.zip` 并解压
    （解压后的目录根层应直接包含 `manifest.json`、`background.js` 与 `assets/`）。
 2. 打开 Chrome / Edge：Chrome 进入 `chrome://extensions` 并打开右上角「开发者模式」；Edge 进入 `edge://extensions`
    并打开左侧「开发人员模式」。
@@ -20,7 +20,7 @@
 
 > 本插件目前不以 Chrome Web Store 上架包形式分发，需要以未打包扩展方式手动加载。macOS / Windows / Linux 的 Chrome 与 Edge 均可使用。
 
-## 当前进度：所有阶段（1–6）已完成（v0.5.0）
+## 当前进度：所有阶段（1–6）已完成（v0.6.0）
 
 已经具备：
 
@@ -28,12 +28,13 @@
 - 已配置 `web-ext` 开发运行器，`npm run dev` 会在当前 Chrome（含 Chrome 137+）中用临时 profile 加载扩展并开启热重载。
 - 严格分层的目录骨架与类型系统：`Settings` / `PublicSettings` / 强类型消息协议 / 引擎接口契约。
 - Background Service Worker：消息路由、配置读写、串行写入、公开配置广播、sender 权限校验。
-- Popup：当前网站启停开关、三引擎切换、显示模式切换、打开完整设置。
+- Popup：当前页面手动翻译按钮（翻译当前页 / 恢复原文，仅当前页面内存）、三引擎切换、显示模式切换、打开完整设置。
 - Options：三引擎配置（Key / Endpoint / Model / Prompt / 并发 / 批量上限）、
   双语样式实时预览、快捷键录制、PDF、YouTube 字幕、图片与漫画（Vision / 本地 OCR）；
   所有修改自动保存到 `chrome.storage.local`。
-- Content Script：Shadow DOM 隔离的悬浮球与控制面板，可切换双语/原文、暂停、切换引擎、
-  触发「翻译本页图片」与「漫画模式」开关；悬浮球**支持按住拖动**，面板会跟随悬浮球在视口内重新定位。
+- Content Script：**不再注入悬浮球或常驻网页 UI**（v0.6.0 起移除）；网页正文只在用户手动开启后按当前页面会话翻译，
+  图片与 YouTube 覆盖层仍使用各自隔离的 Shadow DOM。右键网页空白处提供「翻译此页面 / 恢复原文」，
+  `Alt+A`、`Alt+W` 保持可用；Popup 提供「翻译当前页」按钮。
 - 三引擎真实实现：Google 免费网页接口 / 官方 Cloud Translation v2；Microsoft Edge 免 Key
   `translate/translatetext` / Azure Translator；DeepSeek OpenAI 兼容 BYOK（默认模型
   `deepseek-flash`，官方 API 当前即指向 DeepSeek-V4.1-Flash-1214；也支持 `deepseek-v4-pro` 与旧别名
@@ -50,12 +51,11 @@
   译文 `<font class="my-immersive-trans">` 紧随原文（列表项/表格单元格内追加），支持
   muted / bar / underline / highlight / blur 主题、自定义颜色字号、双语/仅译文切换。
   **网页翻译默认关闭，由用户在当前页面手动开启（v0.5.0 起）**：每次打开或刷新网页都不发送翻译请求、不显示译文；
-  需要时点击右下角悬浮球打开「双语翻译」开关（或按 `Alt+A`），也可以使用面板的「翻译整页」/`Alt+W` 手动开启。
-  翻译仅对当前页面本次访问有效，不写入配置，也**不再记录任何网站黑白名单**；旧版的 `siteRules` 字段在升级后会被丢弃。
-  注入宿主页面的悬浮球与控制面板不依赖宿主 `<html>` 的 rem 根字号（构建时统一换算为 px）：
-  即使网站把根字号设为 100px，悬浮球仍保持 48×48、控制面板保持 318px 宽。
+  需要时打开浏览器工具栏的 **Popup →「翻译当前页」**（或点「恢复原文」），也可在网页空白处右键「翻译此页面 / 恢复原文」，
+  或按 `Alt+A` / `Alt+W`。翻译仅对当前页面本次访问有效，不写入配置，也**不再记录任何网站黑白名单**；
+  旧版的 `siteRules` 字段在升级后会被丢弃。
 - 网页快捷键：`Alt+A` 切换当前页双语/原文（默认关闭，按下则手动开启），`Alt+W` 强制整页（忽略正文根节点/站点特定排除规则扫描，
-  再按一次恢复视口懒加载；控制面板也有「翻译整页」按钮），按住修饰键（默认 Control）悬停单段翻译
+  再按一次恢复视口懒加载），按住修饰键（默认 Control）悬停单段翻译
   （按住期间显示临时译文，松开/移出/失焦即清理并取消失效请求；与自动翻译去重、命中 IndexedDB 缓存）。
 - **PDF 双语阅读器（阶段 4）**：`entrypoints/pdf-viewer/` 独立阅读页，可通过 Popup「用 PDF 阅读器接管当前页」
   加载在线 PDF（Background `pdf/fetch`，仅 http/https、校验 PDF 魔数、≤50 MB），或直接拖入本地 PDF。
@@ -83,8 +83,9 @@
   `.srt` / `.vtt` / `.ass`（双语不同颜色）/ `.txt`（可选带时间戳），内容支持双语（原上译下、译上原下）、
   仅译文、仅原文，文件名格式 `标题_语言代码_双语/译文/原文.ext` 并过滤非法字符。Popup 新增 YouTube 字幕卡片
   （开关、状态/进度、格式/内容选择与下载），Options 新增「YouTube 字幕」分区与实时预览。
-- **图片与漫画翻译（阶段 6）**：通用入口支持右键图片「翻译此图片」、鼠标悬停 >150×150 图片时右上角半透明「译」按钮、
-  悬浮球「翻译本页图片」。漫画模式可从悬浮球或 Popup 开启：自动扫描页面大尺寸图片，按视口上下 50% 懒加载翻译并**预取下一张**，
+- **图片与漫画翻译（阶段 6）**：通用入口支持右键图片「翻译此图片」、鼠标悬停 >150×150 图片时右上角半透明「译」按钮；
+  Popup 的「图片与漫画」卡片提供「翻译本页图片」与漫画模式开关（v0.6.0 起不再有悬浮球入口）。
+  开启漫画模式后自动扫描页面大尺寸图片，按视口上下 50% 懒加载翻译并**预取下一张**，
   MutationObserver/load 防抖重扫；`Alt+I`（可改）切换原图 / 译图对比。远程图片全部由 Background 携带页面 Referer
   拉取为 Base64（≤10 MB、20s、PNG/JPEG/WebP/GIF/BMP 魔数校验），避免 CORS 与 Canvas 污染。
   两条可插拔识别管线：**管线 A** OpenAI Vision 兼容接口（留空字段自动回退 DeepSeek 配置），严格 JSON 数组返回
@@ -140,8 +141,8 @@ GB2312/拉丁/符号子集），许可见 `public/fonts/OFL-NotoSansSC.txt`。PD
    （三项留空时回退复用 DeepSeek 配置，请确认该模型支持图像输入）；**管线 B** 选择内置离线 Tesseract（勾选 eng/jpn/kor，
    首次加载模型稍慢）或本地 HTTP OCR 服务（`POST {localOcrUrl}/ocr` JSON，返回 `blocks`）。
 2. 普通网页图片：鼠标悬停 >150×150 的图片，点击右上角半透明「译」；或右键图片 →「翻译此图片」；
-   悬浮球面板点击「翻译本页图片」可批量翻译当前页前 24 张大图。
-3. 漫画模式：在悬浮球面板或 Popup 开启「漫画模式」后，页面内大尺寸图片会在进入视口（上下各 50%）时自动翻译，
+   打开 Popup →「图片与漫画」卡片，点击「翻译本页图片」可批量翻译当前页前 24 张大图。
+3. 漫画模式：在 Popup →「图片与漫画」卡片开启「漫画模式」后，页面内大尺寸图片会在进入视口（上下各 50%）时自动翻译，
    并预翻译下一张；滚动到后续页会继续懒加载。 `Alt+I`（Options → 快捷键可改）一键切换原图/译图对比。
 4. 翻译完成后覆盖层左上角有「原图」按钮：悬停临时透视原文；右上角「×」关闭覆盖层；出错时显示可读错误 pill 并可重试。
 5. 已知边界：Tesseract 对复杂竖排漫画的 OCR 质量取决于训练数据与图像清晰度（复杂排版推荐 Vision 或本地专用 OCR 后端）；
